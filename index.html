@@ -2831,7 +2831,7 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.60";
+    const APP_VERSION = "v24.61";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -3016,13 +3016,79 @@
     }
     // Trimite o scriere (URL construit ca înainte, cu callback=void) și, când serverul confirmă, cere o sincronizare
     // rapidă ca lista să fie identică peste tot. La eroare de rețea mai încearcă o dată după 5 secunde.
-    function sendWrite(url, attempt = 1) {
+    // v24.61: onAck = serverul a primit scrierea (folosit de scutul de mai jos); onFail = nici a doua încercare n-a mers
+    function sendWrite(url, attempt = 1, onAck = null, onFail = null) {
       const cb = 'wr_' + Date.now() + '_' + Math.floor(Math.random() * 1e5);
       const script = document.createElement('script');
-      window[cb] = () => { delete window[cb]; script.remove(); clearTimeout(sendWrite._t); sendWrite._t = setTimeout(() => fetchLiveData(false), 800); };
-      script.onerror = () => { delete window[cb]; script.remove(); if (attempt < 2) setTimeout(() => sendWrite(url, attempt + 1), 5000); };
+      window[cb] = () => { delete window[cb]; script.remove(); if (onAck) { try { onAck(); } catch (e) {} } clearTimeout(sendWrite._t); sendWrite._t = setTimeout(() => fetchLiveData(false), 800); };
+      script.onerror = () => { delete window[cb]; script.remove(); if (attempt < 2) setTimeout(() => sendWrite(url, attempt + 1, onAck, onFail), 5000); else if (onFail) { try { onFail(); } catch (e) {} } };
       script.src = url.replace('callback=void', 'callback=' + cb);
       document.body.appendChild(script);
+    }
+
+    // ====== SCUT PENTRU MODIFICĂRI LOCALE (v24.61) ======
+    // Sincronizarea automată (la 20 s și la 3 min) pornită înainte ca serverul să salveze o modificare aducea
+    // starea veche, iar butonul „sărea înapoi” câteva secunde (bifă, „Achitat”, persoană editată). Acum fiecare
+    // modificare rămâne peste datele venite de pe server până când vine un răspuns cerut DUPĂ ce serverul a
+    // confirmat scrierea (sau expiră după 3 minute, dacă scrierea nu a ajuns deloc).
+    const LOCAL_SHIELD_KEY = 'diih_local_shield';
+    const LOCAL_SHIELD_TTL = 3 * 60 * 1000;
+    let localShield = (() => { try { return JSON.parse(localStorage.getItem(LOCAL_SHIELD_KEY) || '{}') || {}; } catch (e) { return {}; } })();
+    function saveLocalShield() { try { localStorage.setItem(LOCAL_SHIELD_KEY, JSON.stringify(localShield)); } catch (e) {} }
+    // v = câmpurile locale (null = șters local); add = element nou, încă necunoscut serverului
+    function shieldSet(coll, key, v, add) {
+      const c = localShield[coll] = localShield[coll] || {};
+      c[String(key)] = { v: (v === undefined || v === null) ? null : JSON.parse(JSON.stringify(v)), t: Date.now(), ack: 0, add: !!add };
+      saveLocalShield();
+    }
+    // Serverul a confirmat scrierea pornită la momentul sentAt (o modificare mai nouă a aceleiași chei așteaptă confirmarea ei)
+    function shieldAck(coll, keys, sentAt) {
+      const c = localShield[coll];
+      if (!c) return;
+      const now = Date.now();
+      keys.forEach(k => { const e = c[String(k)]; if (e && e.t <= sentAt) e.ack = now; });
+      saveLocalShield();
+    }
+    // Modificările încă valabile pentru un răspuns cerut la reqStartT
+    function shieldEntries(coll, reqStartT) {
+      const c = localShield[coll];
+      if (!c) return null;
+      const now = Date.now();
+      let changed = false;
+      Object.keys(c).forEach(k => {
+        const e = c[k];
+        if (now - e.t > LOCAL_SHIELD_TTL || (e.ack && reqStartT && reqStartT > e.ack)) { delete c[k]; changed = true; }
+      });
+      if (changed) saveLocalShield();
+      return Object.keys(c).length ? c : null;
+    }
+    // Pune modificările locale peste lista venită de pe server
+    function shieldOverlayList(coll, list, keyFn, reqStartT, sameFn) {
+      const c = shieldEntries(coll, reqStartT);
+      if (!c || !Array.isArray(list)) return list;
+      const seen = new Set();
+      const out = [];
+      list.forEach(x => {
+        const k = String(keyFn(x));
+        const e = c[k];
+        if (!e) { out.push(x); return; }
+        seen.add(k);
+        if (e.v === null) return;
+        out.push(Object.assign({}, x, e.v));
+      });
+      Object.keys(c).forEach(k => {
+        const e = c[k];
+        if (seen.has(k) || !e.add || e.v === null) return;
+        if (sameFn && out.some(x => sameFn(x, e.v))) return;
+        out.push(Object.assign({}, e.v));
+      });
+      return out;
+    }
+    // Scriere protejată: marchează cheile, trimite, iar la confirmare le lasă să expire la următoarea sincronizare
+    // noRetry: pentru adăugări (a doua încercare ar putea dubla rândul)
+    function shieldedWrite(url, coll, keys, onFail, noRetry) {
+      const sentAt = Date.now();
+      sendWrite(url, noRetry ? 2 : 1, () => shieldAck(coll, keys, sentAt), onFail || null);
     }
 
     function apiJsonp(params, timeoutMs) {
@@ -4009,19 +4075,19 @@
       const tema = document.getElementById('gzManagerTema').value.trim() || 'Înțelepciune';
       if (!text || !autor) { showToast("Completează citatul și autorul!"); return; }
 
-      const script = document.createElement('script');
       if (editingGandulZileiId) {
         const item = allGandulZilei.find(g => g.id === editingGandulZileiId);
         if (item) { item.text = text; item.autor = autor; item.tema = tema; }
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGandulZilei&id=${encodeURIComponent(editingGandulZileiId)}&text=${encodeURIComponent(text)}&autor=${encodeURIComponent(autor)}&tema=${encodeURIComponent(tema)}&callback=void`;
+        shieldSet('gandulZilei', editingGandulZileiId, { text, autor, tema });
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGandulZilei&id=${encodeURIComponent(editingGandulZileiId)}&text=${encodeURIComponent(text)}&autor=${encodeURIComponent(autor)}&tema=${encodeURIComponent(tema)}&callback=void`, 'gandulZilei', [editingGandulZileiId]);
         showToast("Gând actualizat!");
       } else {
         const tempId = "GZ-LOCAL-" + Date.now();
         allGandulZilei.unshift({ id: tempId, text, autor, tema, activ: true });
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addGandulZilei&text=${encodeURIComponent(text)}&autor=${encodeURIComponent(autor)}&tema=${encodeURIComponent(tema)}&callback=void`;
+        shieldSet('gandulZilei', tempId, allGandulZilei[0], true);
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addGandulZilei&text=${encodeURIComponent(text)}&autor=${encodeURIComponent(autor)}&tema=${encodeURIComponent(tema)}&callback=void`, 'gandulZilei', [tempId], null, true);
         showToast("Gând adăugat!");
       }
-      document.body.appendChild(script);
       localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei));
       cancelGandulZileiEdit();
       renderGandulZileiManagerList();
@@ -4034,9 +4100,8 @@
       renderGandulZileiManagerList();
       updateGrandThoughtDisplay();
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGandulZilei&id=${encodeURIComponent(id)}&activ=${activ}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('gandulZilei', id, { activ: activ });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGandulZilei&id=${encodeURIComponent(id)}&activ=${activ}&callback=void`, 'gandulZilei', [id]);
     }
     function renderGandulZileiManagerList() {
       const cont = document.getElementById('gzManagerList');
@@ -4271,7 +4336,7 @@
     let appLogo = localStorage.getItem('diih_app_logo') || "🧭";
     let appIconPath = localStorage.getItem('diih_app_icon_path') || DEFAULT_OWNER_APP_ICON;
     let pomelnicBatchSize = parseInt(localStorage.getItem('diih_batch_size') || "20", 10);
-    let psaltireBatchSize = parseInt(localStorage.getItem('diih_psaltire_batch_size') || "20", 10);
+    let psaltireBatchSize = (localStorage.getItem('diih_psaltire_batch_size') === 'ALL') ? 'ALL' : (parseInt(localStorage.getItem('diih_psaltire_batch_size') || "20", 10) || 20);
     const SHEET_DIRECT_URL = "https://docs.google.com/spreadsheets/d/107cZOxLdMMTuOsytriNmZt_d3FM0Nwz1z2ykzpnCcfY/edit";
 
     let allInventory = JSON.parse(localStorage.getItem('diih_inventar') || '[]');
@@ -4492,9 +4557,8 @@
       renderDailyPomelnic20();
       showToast(`Pomenire setată la ${pomelnicBatchSize} persoane/zi`);
       logEventToCloud('update_pomelnic_batch', 'pomelnic', 'batchSize', `Număr persoane/zi setat la ${pomelnicBatchSize}`);
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicBatchSize=${pomelnicBatchSize}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('settings', 'pomelnicBatchSize', pomelnicBatchSize);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicBatchSize=${pomelnicBatchSize}&callback=void`, 'settings', ['pomelnicBatchSize']);
     }
 
     // Hărți de derivate PNG pentru apple-touch-icon (iOS nu randează fiabil SVG ca iconiță de ecran principal)
@@ -4544,10 +4608,9 @@
       saveUserProfileSettings(getCurrentLoggedInUser(), { appTitle: appTitle, appLogo: appLogo });
       if (!skipFormRead) showToast("Setări salvate și trimise în Cloud!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicBatchSize=${pomelnicBatchSize}&psaltireBatchSize=${psaltireBatchSize}&callback=void`;
-      script.onerror = () => showToast("Eroare rețea la salvare! Verifică conexiunea.");
-      document.body.appendChild(script);
+      shieldSet('settings', 'pomelnicBatchSize', pomelnicBatchSize);
+      shieldSet('settings', 'psaltireBatchSize', psaltireBatchSize);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicBatchSize=${pomelnicBatchSize}&psaltireBatchSize=${psaltireBatchSize}&callback=void`, 'settings', ['pomelnicBatchSize', 'psaltireBatchSize'], () => showToast("Eroare rețea la salvare! Verifică conexiunea."));
     }
 
     let deferredPwaInstallPrompt = null;
@@ -4719,9 +4782,8 @@
     function saveSettingRaw(key, value) {
       settingsRaw[key] = value;
       safeLocalStorageSetItem('diih_settings_raw', JSON.stringify(settingsRaw));
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=setSettingRaw&key=${encodeURIComponent(key)}&value=${encodeURIComponent(value)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('settingsRaw', key, { value: value });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=setSettingRaw&key=${encodeURIComponent(key)}&value=${encodeURIComponent(value)}&callback=void`, 'settingsRaw', [key]);
     }
 
     // Redimensionează o imagine locală pe canvas (păstrează proporțiile) și întoarce un data URL JPEG/PNG
@@ -5435,9 +5497,13 @@
         localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
         renderSchoolDisplay();
         const items = changes.map(c => c.a);
+        items.forEach(it => shieldSet('school', it.id, it));
         try {
           for (let i = 0; i < items.length; i += 10) {
-            await apiJsonp({ ...apiAuthParams(), action: 'saveSchoolActivities', data: JSON.stringify(items.slice(i, i + 10)) });
+            const sentAt = Date.now();
+            const chunk = items.slice(i, i + 10);
+            await apiJsonp({ ...apiAuthParams(), action: 'saveSchoolActivities', data: JSON.stringify(chunk) });
+            shieldAck('school', chunk.map(it => it.id), sentAt);
           }
           showToast(`⏰ ${items.length} activități mutate în intervale libere.`);
         } catch (e) {
@@ -5463,8 +5529,10 @@
         renderSchoolDisplay();
         onSchoolCalYearChange();
         let failed = 0;
+        legacy.forEach(a => shieldSet('school', a.id, null));
         for (const a of legacy) {
-          try { await apiJsonp({ ...apiAuthParams(), action: 'deleteSchoolActivity', id: a.id }); } catch (e) { failed++; }
+          const sentAt = Date.now();
+          try { await apiJsonp({ ...apiAuthParams(), action: 'deleteSchoolActivity', id: a.id }); shieldAck('school', [a.id], sentAt); } catch (e) { failed++; }
         }
         showToast(failed ? `${legacy.length - failed} șterse, ${failed} nu au ajuns la server. Reîncearcă după sincronizare.` : `${legacy.length} activități generate au fost șterse.`);
       }, 'Curățare calendar', 'Șterge');
@@ -5987,11 +6055,17 @@
       return allPeople;
     }
 
-    function applyCloudSettings(settings) {
+    function applyCloudSettings(settings, reqStartT) {
       if (!settings) return;
+      // v24.61: valorile schimbate chiar acum pe acest dispozitiv, încă neconfirmate de server, nu se suprascriu
+      const shielded = shieldEntries('settings', reqStartT);
+      if (shielded) {
+        settings = Object.assign({}, settings);
+        Object.keys(shielded).forEach(k => { delete settings[k]; });
+      }
       // Titlul, logo-ul și iconița sunt per profil (tabul Profile, v24.0); din Setari se iau doar valorile comune
       if (settings.pomelnicBatchSize) pomelnicBatchSize = parseInt(settings.pomelnicBatchSize, 10) || 20;
-      if (settings.psaltireBatchSize) psaltireBatchSize = parseInt(settings.psaltireBatchSize, 10) || 20;
+      if (settings.psaltireBatchSize) psaltireBatchSize = (settings.psaltireBatchSize === 'ALL') ? 'ALL' : (parseInt(settings.psaltireBatchSize, 10) || 20);
       localStorage.setItem('diih_batch_size', pomelnicBatchSize.toString());
       localStorage.setItem('diih_psaltire_batch_size', psaltireBatchSize.toString());
       if (settings.pomelnicExtraGradeJson) {
@@ -6072,14 +6146,16 @@
           applyProfileCustomization(data.auth.profile);
         }
 
-        applyCloudSettings(data.settings);
+        applyCloudSettings(data.settings, startT);
         if (data.settingsRaw && typeof data.settingsRaw === 'object') {
           settingsRaw = data.settingsRaw;
+          const rawShield = shieldEntries('settingsRaw', startT); // valori salvate chiar acum, încă neconfirmate
+          if (rawShield) Object.keys(rawShield).forEach(k => { if (rawShield[k].v) settingsRaw[k] = rawShield[k].v.value; });
           safeLocalStorageSetItem('diih_settings_raw', JSON.stringify(settingsRaw));
         }
 
         if (data.pomelnic && Array.isArray(data.pomelnic)) {
-          allPeople = data.pomelnic.map(normalizePersonRecord);
+          allPeople = shieldOverlayList('people', data.pomelnic.map(normalizePersonRecord), p => p.rowId, startT, (x, v) => normTxt(x.prenume) === normTxt(v.prenume) && normTxt(x.nume) === normTxt(v.nume));
           localStorage.setItem('diih_people', JSON.stringify(allPeople));
         }
         if (data.cumparaturi && Array.isArray(data.cumparaturi)) {
@@ -6092,11 +6168,11 @@
           localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri));
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
-          schoolActivities = mergeSchoolActivitiesFromCloud(data.schoolActivities);
+          schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
           localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
-          allSchoolTeme = mergeSchoolTemeFromCloud(data.schoolTeme);
+          allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
           persistSchoolTemeLocal();
           if (schoolSubTab === 'teme') renderSchoolTeme();
         }
@@ -6104,7 +6180,7 @@
         if (data.adservio && !Array.isArray(data.adservio)) setAdservioData(data.adservio);
         if (Array.isArray(data.notificari) && window.famNotif) window.famNotif.setInbox(data.notificari);
         if (data.psaltireGrup && Array.isArray(data.psaltireGrup)) {
-          psaltireGrupData = cleanPsaltireGrup(data.psaltireGrup);
+          psaltireGrupData = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
           localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData));
         }
         if (data.bibliaBVA && Array.isArray(data.bibliaBVA)) {
@@ -6112,11 +6188,11 @@
           safeLocalStorageSetItem('diih_biblia360', JSON.stringify(biblia360List));
         }
         if (data.noteAnania && Array.isArray(data.noteAnania)) {
-          allNoteAnania = data.noteAnania;
+          allNoteAnania = shieldOverlayList('noteAnania', data.noteAnania, n => n.rowId, startT);
           safeLocalStorageSetItem('diih_note_anania', JSON.stringify(allNoteAnania));
         }
         if (data.gandulZilei && Array.isArray(data.gandulZilei)) {
-          allGandulZilei = data.gandulZilei;
+          allGandulZilei = shieldOverlayList('gandulZilei', data.gandulZilei, g => g.id, startT, (x, v) => normTxt(x.text) === normTxt(v.text));
           localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei));
           if (allGandulZilei.length === 0) seedGandulZileiIfNeeded();
         }
@@ -6127,7 +6203,7 @@
         }
         if (data.modelCitire && Array.isArray(data.modelCitire)) {
           allModelCitire = data.modelCitire;
-          if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres), 0);
+          if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres, startT), 0);
           localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
         }
         updateGrandThoughtDisplay();
@@ -6181,9 +6257,11 @@
           applyProfileCustomization(data.auth.profile);
         }
 
-        applyCloudSettings(data.settings);
+        applyCloudSettings(data.settings, startT);
         if (data.settingsRaw && typeof data.settingsRaw === 'object') {
           settingsRaw = data.settingsRaw;
+          const rawShield = shieldEntries('settingsRaw', startT); // valori salvate chiar acum, încă neconfirmate
+          if (rawShield) Object.keys(rawShield).forEach(k => { if (rawShield[k].v) settingsRaw[k] = rawShield[k].v.value; });
           safeLocalStorageSetItem('diih_settings_raw', JSON.stringify(settingsRaw));
         }
 
@@ -6197,11 +6275,11 @@
           localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri));
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
-          schoolActivities = mergeSchoolActivitiesFromCloud(data.schoolActivities);
+          schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
           localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
-          allSchoolTeme = mergeSchoolTemeFromCloud(data.schoolTeme);
+          allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
           persistSchoolTemeLocal();
           if (schoolSubTab === 'teme') renderSchoolTeme();
         }
@@ -6209,17 +6287,17 @@
         if (data.adservio && !Array.isArray(data.adservio)) setAdservioData(data.adservio);
         if (Array.isArray(data.notificari) && window.famNotif) window.famNotif.setInbox(data.notificari);
         if (data.psaltireGrup && Array.isArray(data.psaltireGrup)) {
-          psaltireGrupData = cleanPsaltireGrup(data.psaltireGrup);
+          psaltireGrupData = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
           localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData));
         }
         if (data.gandulZilei && Array.isArray(data.gandulZilei)) {
-          allGandulZilei = data.gandulZilei;
+          allGandulZilei = shieldOverlayList('gandulZilei', data.gandulZilei, g => g.id, startT, (x, v) => normTxt(x.text) === normTxt(v.text));
           localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei));
           if (allGandulZilei.length === 0) seedGandulZileiIfNeeded();
         }
         if (data.modelCitire && Array.isArray(data.modelCitire)) {
           allModelCitire = data.modelCitire;
-          if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres), 0);
+          if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres, startT), 0);
           localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
         }
 
@@ -6798,9 +6876,8 @@
       safeLocalStorageSetItem('diih_note_anania', JSON.stringify(allNoteAnania));
       renderNoteBibliaList();
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=softDeleteNoteAnania&rowIds=${rowIds.join(',')}&callback=void`;
-      document.body.appendChild(script);
+      rowIds.forEach(id => shieldSet('noteAnania', id, null));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=softDeleteNoteAnania&rowIds=${rowIds.join(',')}&callback=void`, 'noteAnania', rowIds);
 
       const msg = rowIds.length === 1 ? "Notă ștearsă." : `${rowIds.length} note șterse.`;
       showUndoToast(msg, () => undoDeleteNoteBiblia(rowIds, removed));
@@ -6811,9 +6888,8 @@
       renderNoteBibliaList();
       showToast("Ștergere anulată!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=restoreNoteAnania&rowIds=${rowIds.join(',')}&callback=void`;
-      document.body.appendChild(script);
+      removed.forEach(n => shieldSet('noteAnania', n.rowId, n, true));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=restoreNoteAnania&rowIds=${rowIds.join(',')}&callback=void`, 'noteAnania', rowIds);
     }
     function renderNoteBibliaSelectionBar() {
       const bar = document.getElementById('noteBibliaSelectionBar');
@@ -6856,9 +6932,8 @@
       renderNoteBibliaList();
       showToast('Notă actualizată!');
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateNoteAnania&rowId=${rowId}&textVerset=${encodeURIComponent(textVerset)}&context=${encodeURIComponent(context)}&nota=${encodeURIComponent(nota)}&capitolProgres=${encodeURIComponent(capitolProgres)}&derventUrl=${encodeURIComponent(derventUrl)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('noteAnania', rowId, { textVerset, context, nota, capitolProgres, derventUrl, dataModificare: item.dataModificare });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateNoteAnania&rowId=${rowId}&textVerset=${encodeURIComponent(textVerset)}&context=${encodeURIComponent(context)}&nota=${encodeURIComponent(nota)}&capitolProgres=${encodeURIComponent(capitolProgres)}&derventUrl=${encodeURIComponent(derventUrl)}&callback=void`, 'noteAnania', [rowId]);
     }
 
     function renderNoteBibliaCard(n) {
@@ -7385,9 +7460,8 @@
       try { localStorage.setItem('diih_pomelnic_extra_grade', JSON.stringify(vals)); } catch (e) {}
       renderDailyPomelnic20();
       // Salvăm și în Setari (pe toate dispozitivele); fără backend-ul nou rămâne doar pe acest dispozitiv
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicExtraGradeJson=${encodeURIComponent(JSON.stringify(vals))}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('settings', 'pomelnicExtraGradeJson', vals);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&pomelnicExtraGradeJson=${encodeURIComponent(JSON.stringify(vals))}&callback=void`, 'settings', ['pomelnicExtraGradeJson']);
     }
     function renderPomelnicExtraGradSelects() {
       const saved = getPomelnicExtraGrade();
@@ -8031,9 +8105,8 @@
       showToast(`Pomenire Psaltire: ${val} persoane/zi (ciclu rotativ)`);
       logEventToCloud('update_psaltire_batch', 'psaltire', 'batchSize', `Număr pomenire psaltire setat la ${val}`);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&psaltireBatchSize=${encodeURIComponent(psaltireBatchSize)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('settings', 'psaltireBatchSize', psaltireBatchSize);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updateGlobalSettings&psaltireBatchSize=${encodeURIComponent(psaltireBatchSize)}&callback=void`, 'settings', ['psaltireBatchSize']);
     }
 
     function renderModalPsaltireDailyRoster() {
@@ -8214,9 +8287,8 @@
           item.exclusLaPomenire = exclus;
         }
         showToast("Persoană actualizată!");
-        const script = document.createElement('script');
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePsaltirePerson&rowId=${editingPsaltireRowId}&nume=${encodeURIComponent(nume)}&sectiune=${encodeURIComponent(sectiune)}&subgrup=${encodeURIComponent(subgrup)}&catisma=${encodeURIComponent(catisma)}&exclus=${exclus}&callback=void`;
-        document.body.appendChild(script);
+        shieldSet('psaltire', editingPsaltireRowId, { persoanaRaw: nume, sectiune, subgrupColoana: subgrup, catisma, exclusLaPomenire: exclus });
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePsaltirePerson&rowId=${editingPsaltireRowId}&nume=${encodeURIComponent(nume)}&sectiune=${encodeURIComponent(sectiune)}&subgrup=${encodeURIComponent(subgrup)}&catisma=${encodeURIComponent(catisma)}&exclus=${exclus}&callback=void`, 'psaltire', [editingPsaltireRowId]);
       } else {
         const newRowId = psaltireGrupData.length + 2;
         psaltireGrupData.push({
@@ -8229,9 +8301,9 @@
           exclusLaPomenire: exclus
         });
         showToast("Persoană adăugată în grup!");
-        const script = document.createElement('script');
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addPsaltirePerson&nume=${encodeURIComponent(nume)}&sectiune=${encodeURIComponent(sectiune)}&subgrup=${encodeURIComponent(subgrup)}&catisma=${encodeURIComponent(catisma)}&exclus=${exclus}&numarRand=${psaltireGrupData.length}&callback=void`;
-        document.body.appendChild(script);
+        const newKey = 'new:' + Date.now();
+        shieldSet('psaltire', newKey, psaltireGrupData[psaltireGrupData.length - 1], true);
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addPsaltirePerson&nume=${encodeURIComponent(nume)}&sectiune=${encodeURIComponent(sectiune)}&subgrup=${encodeURIComponent(subgrup)}&catisma=${encodeURIComponent(catisma)}&exclus=${exclus}&numarRand=${psaltireGrupData.length}&callback=void`, 'psaltire', [newKey], null, true);
       }
 
       localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData));
@@ -8245,9 +8317,8 @@
       renderPsaltireGrupList();
       showToast("Persoană ștearsă din grup!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deletePsaltirePerson&rowId=${rowId}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('psaltire', rowId, null);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deletePsaltirePerson&rowId=${rowId}&callback=void`, 'psaltire', [rowId]);
     }
 
     function printPsaltireGrupAltarPDF() {
@@ -8506,9 +8577,8 @@
             renderSchoolDisplay();
             renderDrillDownList();
             showToast(`Status actualizat: ${act.paymentStatus}`);
-            const script = document.createElement('script');
-            script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify([id]))}&status=${encodeURIComponent(act.paymentStatus)}&dataAchitat=&comentariuPlata=&callback=void`;
-            document.body.appendChild(script);
+            shieldSet('school', id, { paymentStatus: act.paymentStatus, dataAchitat: '', comentariuPlata: '' });
+            shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify([id]))}&status=${encodeURIComponent(act.paymentStatus)}&dataAchitat=&comentariuPlata=&callback=void`, 'school', [id]);
           },
           "Revenire pe neachitat"
         );
@@ -8522,9 +8592,8 @@
       renderDrillDownList();
       showToast(`Status actualizat: ${act.paymentStatus}`);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify([id]))}&status=${encodeURIComponent(act.paymentStatus)}&dataAchitat=${encodeURIComponent(act.dataAchitat)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('school', id, { paymentStatus: act.paymentStatus, dataAchitat: act.dataAchitat });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify([id]))}&status=${encodeURIComponent(act.paymentStatus)}&dataAchitat=${encodeURIComponent(act.dataAchitat)}&callback=void`, 'school', [id]);
     }
 
     function batchMarkSelectedAsPaid() {
@@ -8540,9 +8609,8 @@
       renderDrillDownList();
       showToast(`${ids.length} activități marcate ca Achitat!`);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify(ids))}&status=Achitat&dataAchitat=${encodeURIComponent(todayStr)}&callback=void`;
-      document.body.appendChild(script);
+      ids.forEach(id => shieldSet('school', id, { paymentStatus: 'Achitat', dataAchitat: todayStr }));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateSchoolStatus&ids=${encodeURIComponent(JSON.stringify(ids))}&status=Achitat&dataAchitat=${encodeURIComponent(todayStr)}&callback=void`, 'school', ids);
     }
 
     // Când statusul devine Achitat: afișează Data Achitării (auto-completată, editabilă) + Comentariu opțional.
@@ -9007,9 +9075,8 @@
         localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
         if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate modificată cu succes!");
 
-        const script = document.createElement('script');
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify([targetAct]))}&callback=void`;
-        document.body.appendChild(script);
+        shieldSet('school', targetAct.id, targetAct);
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify([targetAct]))}&callback=void`, 'school', [targetAct.id]);
 
         cancelSchoolActivityEdit();
         renderSchoolDisplay();
@@ -9054,9 +9121,8 @@
       localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
       if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate salvată!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(payload))}&callback=void`;
-      document.body.appendChild(script);
+      payload.forEach(it => shieldSet('school', it.id, it, true));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(payload))}&callback=void`, 'school', payload.map(it => it.id));
 
       renderSchoolDisplay();
     }
@@ -9112,9 +9178,8 @@
       showToast(`${updatedPayload.length} activități actualizate la calup!`);
       if (movedSlots.length || noRoomSlot) setTimeout(() => schoolSlotToast(movedSlots, noRoomSlot), 2500);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(updatedPayload))}&callback=void`;
-      document.body.appendChild(script);
+      updatedPayload.forEach(it => shieldSet('school', it.id, it));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(updatedPayload))}&callback=void`, 'school', updatedPayload.map(it => it.id));
 
       cancelSchoolActivityEdit();
       renderSchoolDisplay();
@@ -9125,9 +9190,8 @@
       localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
       showToast("Activitate ștearsă!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteSchoolActivity&id=${encodeURIComponent(id)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('school', id, null);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteSchoolActivity&id=${encodeURIComponent(id)}&callback=void`, 'school', [id]);
 
       renderSchoolDisplay();
     }
@@ -9267,9 +9331,8 @@
       showGenericConfirm(`Ștergi tema la ${t.subject}: „${t.text}”?`, () => {
         allSchoolTeme = allSchoolTeme.filter(x => x.id !== id);
         persistSchoolTemeLocal();
-        const script = document.createElement('script');
-        script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteSchoolTema&id=${encodeURIComponent(id)}&callback=void`;
-        document.body.appendChild(script);
+        shieldSet('teme', id, null);
+        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteSchoolTema&id=${encodeURIComponent(id)}&callback=void`, 'teme', [id]);
         if (editingTemaId === id) resetTemaForm();
         showToast('Temă ștearsă!');
         renderSchoolTeme();
@@ -9936,10 +9999,10 @@
             payload.push(act);
           });
           localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+          payload.forEach(it => shieldSet('school', it.id, it));
           for (let i = 0; i < payload.length; i += 20) {
-            const script = document.createElement('script');
-            script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(payload.slice(i, i + 20)))}&callback=void`;
-            document.body.appendChild(script);
+            const chunk = payload.slice(i, i + 20);
+            shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(chunk))}&callback=void`, 'school', chunk.map(it => it.id));
           }
           showToast(`${payload.length} activități actualizate la noul preț.`);
           renderSchoolSabloane();
@@ -11236,7 +11299,8 @@
       renderNotifToggles();
       if (window.famNotif && window.famNotif.renderBell) window.famNotif.renderBell();
       // salvare pe profil (aceeași cheie ca „Salvează Toate Notificările”)
-      sendWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveNotificationConfigs&configJson=${encodeURIComponent(JSON.stringify(cfg))}&callback=void`);
+      shieldSet('settings', 'notificationsJson', 1);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveNotificationConfigs&configJson=${encodeURIComponent(JSON.stringify(cfg))}&callback=void`, 'settings', ['notificationsJson']);
       const t = NOTIF_TOGGLES.find(x => x.id === id);
       showToast(`${t ? t.label : id}: ${on ? 'pornite' : 'oprite'}`);
     }
@@ -11313,9 +11377,8 @@
       localStorage.setItem('diih_notifications_multi', JSON.stringify(config));
       showToast("Toate notificările au fost salvate!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveNotificationConfigs&configJson=${encodeURIComponent(JSON.stringify(config))}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('settings', 'notificationsJson', 1);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveNotificationConfigs&configJson=${encodeURIComponent(JSON.stringify(config))}&callback=void`, 'settings', ['notificationsJson']);
     }
 
     function triggerTestNotification() {
@@ -11757,9 +11820,8 @@
       localStorage.setItem('diih_people', JSON.stringify(allPeople));
       showToast(`${idsArray.length} persoane actualizate!`);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateAtentie&rowIds=${idsArray.join(',')}&necesitaAtentie=${flagValue}&callback=void`;
-      document.body.appendChild(script);
+      idsArray.forEach(id => shieldSet('people', id, { necesitaAtentie: flagValue }));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateAtentie&rowIds=${idsArray.join(',')}&necesitaAtentie=${flagValue}&callback=void`, 'people', idsArray);
 
       cancelSelection();
       renderAll();
@@ -11776,9 +11838,8 @@
       localStorage.setItem('diih_people', JSON.stringify(allPeople));
       showToast(`${idsArray.length} persoane ${newFlag ? 'adăugate în' : 'scoase din'} Pomelnicul Andreei!`);
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateAndreea&rowIds=${idsArray.join(',')}&pomelnicAndreea=${newFlag}&callback=void`;
-      document.body.appendChild(script);
+      idsArray.forEach(id => shieldSet('people', id, { pomelnicAndreea: newFlag }));
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=batchUpdateAndreea&rowIds=${idsArray.join(',')}&pomelnicAndreea=${newFlag}&callback=void`, 'people', idsArray);
 
       cancelSelection();
       renderAll();
@@ -11823,9 +11884,8 @@
       renderAll();
       showToast(p.necesitaAtentie ? "Setat: Atenție!" : "Scos!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePerson&rowId=${rowId}&necesitaAtentie=${p.necesitaAtentie}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('people', rowId, { necesitaAtentie: p.necesitaAtentie });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePerson&rowId=${rowId}&necesitaAtentie=${p.necesitaAtentie}&callback=void`, 'people', [rowId]);
     }
 
     function openPersonModal(rowId) {
@@ -11973,9 +12033,8 @@
       closePersonModal();
       showToast("Modificări salvate!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePerson&rowId=${selectedPersonForEdit.rowId}&prenume=${encodeURIComponent(selectedPersonForEdit.prenume)}&nume=${encodeURIComponent(selectedPersonForEdit.nume)}&grad=${encodeURIComponent(selectedPersonForEdit.grad)}&info=${encodeURIComponent(selectedPersonForEdit.info)}&stare=${encodeURIComponent(selectedPersonForEdit.stare)}&necesitaAtentie=${selectedPersonForEdit.necesitaAtentie}&dn=${encodeURIComponent(selectedPersonForEdit.dn)}&dnAprox=${selectedPersonForEdit.dnAprox}&da=${encodeURIComponent(selectedPersonForEdit.da)}&daAprox=${selectedPersonForEdit.daAprox}&istoricMedical=${encodeURIComponent(selectedPersonForEdit.istoricMedical)}&bolnav=${selectedPersonForEdit.bolnav}&pomelnicAndreea=${selectedPersonForEdit.pomelnicAndreea}&copii=${encodeURIComponent(selectedPersonForEdit.copii)}&sot=${encodeURIComponent(selectedPersonForEdit.sot)}&parinti=${encodeURIComponent(selectedPersonForEdit.parinti)}&apropiati=${encodeURIComponent(selectedPersonForEdit.apropiati)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('people', selectedPersonForEdit.rowId, selectedPersonForEdit);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=updatePerson&rowId=${selectedPersonForEdit.rowId}&prenume=${encodeURIComponent(selectedPersonForEdit.prenume)}&nume=${encodeURIComponent(selectedPersonForEdit.nume)}&grad=${encodeURIComponent(selectedPersonForEdit.grad)}&info=${encodeURIComponent(selectedPersonForEdit.info)}&stare=${encodeURIComponent(selectedPersonForEdit.stare)}&necesitaAtentie=${selectedPersonForEdit.necesitaAtentie}&dn=${encodeURIComponent(selectedPersonForEdit.dn)}&dnAprox=${selectedPersonForEdit.dnAprox}&da=${encodeURIComponent(selectedPersonForEdit.da)}&daAprox=${selectedPersonForEdit.daAprox}&istoricMedical=${encodeURIComponent(selectedPersonForEdit.istoricMedical)}&bolnav=${selectedPersonForEdit.bolnav}&pomelnicAndreea=${selectedPersonForEdit.pomelnicAndreea}&copii=${encodeURIComponent(selectedPersonForEdit.copii)}&sot=${encodeURIComponent(selectedPersonForEdit.sot)}&parinti=${encodeURIComponent(selectedPersonForEdit.parinti)}&apropiati=${encodeURIComponent(selectedPersonForEdit.apropiati)}&callback=void`, 'people', [selectedPersonForEdit.rowId]);
     }
 
     function closePersonModal() {
@@ -12037,9 +12096,9 @@
       closeAddPersonModal();
       showToast("Persoană adăugată în Pomelnic!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addPerson&prenume=${encodeURIComponent(prenume)}&nume=${encodeURIComponent(nume)}&grad=${encodeURIComponent(grad)}&info=${encodeURIComponent(info)}&stare=${encodeURIComponent(stare)}&necesitaAtentie=${necesitaAtentie}&dn=${encodeURIComponent(dn)}&dnAprox=${dnAprox}&da=${encodeURIComponent(da)}&daAprox=${daAprox}&istoricMedical=${encodeURIComponent(istoricMedical)}&bolnav=${bolnav}&pomelnicAndreea=${pomelnicAndreea}&copii=${encodeURIComponent(copii)}&sot=${encodeURIComponent(sot)}&parinti=${encodeURIComponent(parinti)}&apropiati=${encodeURIComponent(apropiati)}&isActivPomelnic=${isActivPomelnic}&callback=void`;
-      document.body.appendChild(script);
+      const newPersonKey = 'new:' + Date.now();
+      shieldSet('people', newPersonKey, allPeople[allPeople.length - 1], true);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=addPerson&prenume=${encodeURIComponent(prenume)}&nume=${encodeURIComponent(nume)}&grad=${encodeURIComponent(grad)}&info=${encodeURIComponent(info)}&stare=${encodeURIComponent(stare)}&necesitaAtentie=${necesitaAtentie}&dn=${encodeURIComponent(dn)}&dnAprox=${dnAprox}&da=${encodeURIComponent(da)}&daAprox=${daAprox}&istoricMedical=${encodeURIComponent(istoricMedical)}&bolnav=${bolnav}&pomelnicAndreea=${pomelnicAndreea}&copii=${encodeURIComponent(copii)}&sot=${encodeURIComponent(sot)}&parinti=${encodeURIComponent(parinti)}&apropiati=${encodeURIComponent(apropiati)}&isActivPomelnic=${isActivPomelnic}&callback=void`, 'people', [newPersonKey], null, true);
     }
 
     // 11. BACKUP LOCAL JSON
@@ -12279,6 +12338,11 @@
     let scripturaPushInFlight = false;
     let scripturaLocalDirty = false;
     let scripturaPendingExtra = {};
+    // v24.61: o sincronizare pornită înainte ca bifa să ajungă pe server nu mai suprascrie bifa (vezi applyCloudScripturaProgress)
+    let scripturaLocalRev = 0;
+    let scripturaAckAt = 0;
+    let scripturaPushAgain = false;
+    let scripturaPushRetries = 0;
 
     // Format compact „indexCarte:capitole” (ex. „0:1-50|1:1-3,5”), indexul fiind ordinea din SCRIPTURA_CANON
     function encodeScripturaProgress(readMap) {
@@ -12318,21 +12382,40 @@
     }
     function scheduleScripturaPush(extra) {
       scripturaLocalDirty = true;
+      scripturaLocalRev++;
       if (extra) Object.assign(scripturaPendingExtra, extra);
       clearTimeout(scripturaPushTimer);
       scripturaPushTimer = setTimeout(pushScripturaProgress, 1200);
     }
     async function pushScripturaProgress() {
       if (!getAuthSession()) return;
+      // O singură trimitere odată: două trimiteri simultane pot ajunge pe server în ordine inversă
+      if (scripturaPushInFlight) { scripturaPushAgain = true; return; }
       scripturaPushInFlight = true;
-      const params = { ...apiAuthParams(), action: 'saveScripturaProgress', capitole: encodeScripturaProgress(getScripturaReadMap()), concordante: encodeConcChecked(), ...scripturaPendingExtra };
+      const rev = scripturaLocalRev;
+      const extra = scripturaPendingExtra;
+      const params = { ...apiAuthParams(), action: 'saveScripturaProgress', capitole: encodeScripturaProgress(getScripturaReadMap()), concordante: encodeConcChecked(), ...extra };
       scripturaPendingExtra = {};
+      let netFail = false;
       try {
         const data = await apiJsonp(params);
+        scripturaPushRetries = 0;
+        scripturaAckAt = Date.now();
         if (data && data.success && data.scripturaProgres) applyScripturaStateMeta(data.scripturaProgres);
-        scripturaLocalDirty = false;
-      } catch (e) { /* rămâne local și se retrimite la următoarea bifă */ }
-      finally { scripturaPushInFlight = false; }
+        if (rev === scripturaLocalRev) scripturaLocalDirty = false; // altfel a apărut între timp o bifă nouă
+      } catch (e) {
+        netFail = true;
+        scripturaPendingExtra = { ...extra, ...scripturaPendingExtra }; // rămâne local și se retrimite
+      } finally {
+        scripturaPushInFlight = false;
+        const retry = netFail && scripturaPushRetries < 3;
+        if (scripturaPushAgain || retry) {
+          if (retry && !scripturaPushAgain) scripturaPushRetries++;
+          scripturaPushAgain = false;
+          clearTimeout(scripturaPushTimer);
+          scripturaPushTimer = setTimeout(pushScripturaProgress, netFail ? 15000 : 300);
+        }
+      }
     }
     function applyScripturaStateMeta(sp) {
       scripturaState = { modelActiv: sp.modelActiv || '', nrLectura: sp.nrLectura || 1, inceputLa: sp.inceputLa || '', istoric: sp.istoric || [] };
@@ -12340,8 +12423,10 @@
     }
 
     // La fiecare sincronizare: progresul din cloud al contului conectat înlocuiește copia locală
-    function applyCloudScripturaProgress(sp) {
+    function applyCloudScripturaProgress(sp, reqStartT) {
       if (scripturaLocalDirty || scripturaPushInFlight) return; // bife locale încă netrimise
+      // Răspuns cerut înainte ca serverul să confirme ultima bifă: are progresul vechi, îl ignorăm (vine altul în 20 s)
+      if (reqStartT && reqStartT <= scripturaAckAt) return;
       const sess = getAuthSession();
       if (sp) {
         applyScripturaStateMeta(sp);
@@ -13493,14 +13578,15 @@
     }
 
     function fetchInventoryData() {
-      const callbackName = 'handleInventoryData_' + Date.now();
+      const startT = Date.now();
+      const callbackName = 'handleInventoryData_' + startT;
       let handled = false;
       window[callbackName] = function(data) {
         if (handled) return;
         handled = true;
         inventoryLoaded = true;
         if (data.inventar && Array.isArray(data.inventar)) {
-          allInventory = data.inventar;
+          allInventory = shieldOverlayList('inventar', data.inventar, x => x.id, startT);
           localStorage.setItem('diih_inventar', JSON.stringify(allInventory));
           populateInventoryDatalists();
           renderInventoryList();
@@ -14049,9 +14135,8 @@
         ...apiAuthParams(), action, id: itemId, name, category, space, qty, status, value,
         purchaseDate, nextMaintenance, notes, photoBase64, historyJson: JSON.stringify(history), callback: 'void'
       });
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${params.toString()}`;
-      document.body.appendChild(script);
+      shieldSet('inventar', itemId, newItem, action === 'addInventoryItem');
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${params.toString()}`, 'inventar', [itemId], null, action === 'addInventoryItem');
     }
 
     function deleteInventoryItem() {
@@ -14062,9 +14147,8 @@
       closeInventoryItemModal();
       showToast("Obiect șters din inventar!");
 
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteInventoryItem&id=${encodeURIComponent(editingInventoryId)}&callback=void`;
-      document.body.appendChild(script);
+      shieldSet('inventar', editingInventoryId, null);
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteInventoryItem&id=${encodeURIComponent(editingInventoryId)}&callback=void`, 'inventar', [editingInventoryId]);
     }
 
     function openInventoryMoveModal(id) {
@@ -14105,9 +14189,8 @@
         nextMaintenance: item.nextMaintenance, notes: item.notes, photoBase64: item.photoBase64 || '',
         historyJson: JSON.stringify(history), callback: 'void'
       });
-      const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${params.toString()}`;
-      document.body.appendChild(script);
+      shieldSet('inventar', item.id, { space: newSpace, history: history });
+      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${params.toString()}`, 'inventar', [item.id]);
     }
 
     function selectAppSymbol(symbol) {

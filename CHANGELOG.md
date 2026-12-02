@@ -1,5 +1,15 @@
 # CHANGELOG — DIiH Hub
 
+## v24.61 — 2026-12-02 — Bifele și butoanele nu mai „sar înapoi”
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- **Scriptură:** cartea sau capitolul marcat ca citit rămâne bifat din prima. Cauza: sincronizarea automată (la 20 de secunde) pornită chiar înainte de bifă aducea progresul vechi de pe server și ștergea bifa după câteva secunde. Acum un răspuns cerut înainte ca serverul să confirme bifa e ignorat, iar bifele trimise rapid una după alta pleacă pe rând, în ordine.
+- Dacă trimiterea progresului eșuează din lipsă de semnal, aplicația mai încearcă singură de până la 3 ori (la 15 secunde), în loc să aștepte următoarea bifă.
+- **Același tipar, reparat și în alte module:** Școală (Achitat / În așteptare, adăugare, editare, ștergere, mutări, preț nou din șablon, ștergerea temelor), Pomelnic (Atenție, Pomelnicul Andreei, editare, persoană nouă), Psaltire (grupul: adăugare, editare, ștergere), Note Biblia (editare, ștergere, anulare), Gândul zilei (activ/inactiv, editare, adăugare), Inventar și Setări (număr de persoane pe zi la Pomelnic și Psaltire, grade extra, notificări, setările salvate din aplicație, ex. modelul de citire activ).
+- Cum funcționează: fiecare modificare rămâne afișată până când serverul o confirmă și o sincronizare ulterioară o aduce înapoi (cel mult 3 minute dacă scrierea nu ajunge deloc; atunci se vede din nou ce e pe server).
+- Psaltire: alegerea „Toți” la numărul de persoane pe zi nu mai revine la 20 după sincronizare.
+- Cumpărăturile, Notițele, Temele (bifa „gata”), Șabloanele și Notificările aveau deja această protecție și nu s-au schimbat.
+
 ## v24.60 — 2026-11-28 — Autoscroll: ecranul nu se stinge cât derulează
 
 Doar frontend (`autoscroll.js`, `index.html`, `sw.js`). Nu necesită deploy în Apps Script.
