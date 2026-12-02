@@ -2,6 +2,17 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v24.61 — Bifele nu mai sar înapoi
+
+Doar frontend; „Curăță Cache & Reîncarcă” până apare v24.61.
+1. Scriptură → Canonic: deschide o carte → „✓ Bifează tot” (sau bifează poziția în model). Așteaptă 30 de secunde fără să atingi nimic → bifa rămâne. Repetă de 3–4 ori, la intervale diferite.
+2. Bifează rapid 3 capitole unul după altul → după 30 s toate trei rămân bifate; pe alt telefon, după sincronizare, apar aceleași.
+3. Astăzi → „✓ Am citit” → capitolul următor avansează și nu revine.
+4. Școală → atinge „Achitat” pe o activitate → rămâne Achitat după 30 s; la fel la ștergerea unei activități (nu reapare).
+5. Pomelnic → „Atenție” pe o persoană și Psaltire → editează o persoană din grup → nu revin după 30 s.
+6. Psaltire → persoane pe zi = „Toți” → după 1 minut selecția e tot „Toți”.
+7. Profil fără drepturi de admin: bifă la Scriptură → rămâne (fiecare profil are progresul lui).
+
 ## v24.60 — Autoscroll ține ecranul aprins
 
 Doar frontend; „Curăță Cache & Reîncarcă” până apare v24.60. Pune înainte stingerea ecranului la 30 s (Android: Setări → Ecran → Timp expirare; iPhone: Ecran și luminozitate → Blocare automată).
