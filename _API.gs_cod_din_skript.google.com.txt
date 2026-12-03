@@ -1,5 +1,5 @@
 /**
- * BACKEND API DEFINITIV PENTRU DIiH HUB v24.59
+ * BACKEND API DEFINITIV PENTRU DIiH HUB v24.62
  * Autor: Bogdan Murar
  * Păstrează compatibilitatea 100% cu structura existentă a taburilor din Google Sheets
  * NOTĂ: Acest fișier .txt este doar INFORMATIV - reflectă codul care trebuie copiat manual
@@ -7,7 +7,7 @@
  * direct la Apps Script din acest mediu.
  */
 
-const BACKEND_VERSION = "24.59";
+const BACKEND_VERSION = "24.62";
 const SPREADSHEET_ID = "107cZOxLdMMTuOsytriNmZt_d3FM0Nwz1z2ykzpnCcfY";
 
 function getSpreadsheet() {
@@ -109,80 +109,112 @@ function doGet(e) {
   // 3. SALVARE ACTIVITĂȚI ȘCOALĂ (Păstrează structura de 14 coloane a foii existente + stocare metadate în Col 13
   //    + coloane NOI O/P: Data_Achitat, Comentariu_Plata)
   if (action === "saveSchoolActivities") {
-    let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
-    if (!sh) {
-      sh = ss.insertSheet("Scoala_Activitati");
-      sh.appendRow(["ID", "Data", "Copil", "Institutie", "Titlu", "TipPlata", "Ore", "TarifOra", "TotalPlata", "StatusPlata", "TermenPlata", "MesajZi", "RemindereJson", "DataCreare"]);
-      sh.getRange("A1:N1").setFontWeight("bold");
-    }
-    ensureSheetColumns(sh, ["Data_Achitat", "Comentariu_Plata"]);
-    const activities = JSON.parse(e.parameter.data || "[]");
-    const dataCreare = Utilities.formatDate(new Date(), "Europe/Bucharest", "yyyy-MM-dd HH:mm:ss");
+    // v24.62: o singură scriere o dată (lacăt), ca două salvări pornite aproape simultan (ex. zile adăugate în masă,
+    // apoi același interval din șablon) să nu-și piardă sau șteargă rândurile una alteia.
+    return withScoalaActivitatiLock(e, () => {
+      let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
+      if (!sh) {
+        sh = ss.insertSheet("Scoala_Activitati");
+        sh.appendRow(["ID", "Data", "Copil", "Institutie", "Titlu", "TipPlata", "Ore", "TarifOra", "TotalPlata", "StatusPlata", "TermenPlata", "MesajZi", "RemindereJson", "DataCreare"]);
+        sh.getRange("A1:N1").setFontWeight("bold");
+      }
+      const cols = ensureSheetColumns(sh, ["Data_Achitat", "Comentariu_Plata"]);
+      const width = Math.max(14, cols["Data_Achitat"], cols["Comentariu_Plata"]);
+      const activities = JSON.parse(e.parameter.data || "[]");
+      const dataCreare = Utilities.formatDate(new Date(), "Europe/Bucharest", "yyyy-MM-dd HH:mm:ss");
 
-    activities.forEach(item => {
-      deleteRowById(sh, item.id, 1);
-      // Păstrăm metadatele extinse (culoare, ore început/sfârșit, autor) în Col 13 (RemindereJson)
-      const metaObj = {
-        reminders: item.reminders || [60, 30, 10],
-        color: item.color || "auto",
-        startHour: item.startHour || "08:00",
-        endHour: item.endHour || "16:00",
-        author: item.author || "Bogdan",
-        // v24.59: șablonul de plată recurentă din care s-a creat activitatea (gol = activitate obișnuită)
-        templateId: item.templateId || ""
-      };
+      // Ultima versiune a fiecărui ID din cerere (o activitate apare o singură dată)
+      const byId = {};
+      const order = [];
+      activities.forEach(item => {
+        if (!item || !item.id) return;
+        const k = item.id.toString().trim();
+        if (!byId[k]) order.push(k);
+        byId[k] = item;
+      });
 
-      sh.appendRow([
-        item.id,
-        item.date,
-        item.child || "Copil",
-        item.institution || "-",
-        item.title,
-        item.paymentType || "Pe oră",
-        item.hours || 1,
-        item.rate || 0,
-        item.total || 0,
-        item.paymentStatus || "În așteptare",
-        item.deadline || "-",
-        item.dayMessage || "",
-        JSON.stringify(metaObj),
-        dataCreare,
-        item.dataAchitat || "",
-        item.comentariuPlata || ""
-      ]);
+      const rows = order.map(k => {
+        const item = byId[k];
+        // Păstrăm metadatele extinse (culoare, ore început/sfârșit, autor) în Col 13 (RemindereJson)
+        const metaObj = {
+          reminders: item.reminders || [60, 30, 10],
+          color: item.color || "auto",
+          startHour: item.startHour || "08:00",
+          endHour: item.endHour || "16:00",
+          author: item.author || "Bogdan",
+          // v24.59: șablonul de plată recurentă din care s-a creat activitatea (gol = activitate obișnuită)
+          templateId: item.templateId || ""
+        };
+        const row = [
+          item.id,
+          item.date,
+          item.child || "Copil",
+          item.institution || "-",
+          item.title,
+          item.paymentType || "Pe oră",
+          item.hours || 1,
+          item.rate || 0,
+          item.total || 0,
+          item.paymentStatus || "În așteptare",
+          item.deadline || "-",
+          item.dayMessage || "",
+          JSON.stringify(metaObj),
+          dataCreare
+        ];
+        while (row.length < width) row.push("");
+        row[cols["Data_Achitat"] - 1] = item.dataAchitat || "";
+        row[cols["Comentariu_Plata"] - 1] = item.comentariuPlata || "";
+        return row;
+      });
+
+      // Rândurile vechi ale acelorași ID-uri se scot (editare), apoi toate rândurile noi se scriu dintr-o dată
+      deleteRowsByIds(sh, order, 1);
+      if (rows.length) {
+        const start = sh.getLastRow() + 1;
+        const lipsa = start + rows.length - 1 - sh.getMaxRows();
+        if (lipsa > 0) sh.insertRowsAfter(sh.getMaxRows(), lipsa);
+        sh.getRange(start, 1, rows.length, width).setValues(rows);
+      }
+      SpreadsheetApp.flush();
+      return { success: true, count: rows.length };
     });
-    return returnResponse(e, { success: true, count: activities.length });
   }
 
   if (action === "deleteSchoolActivity") {
-    let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
-    if (sh && e.parameter.id) deleteRowById(sh, e.parameter.id, 1);
-    return returnResponse(e, { success: true });
+    return withScoalaActivitatiLock(e, () => {
+      let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
+      if (sh && e.parameter.id) deleteRowById(sh, e.parameter.id, 1);
+      SpreadsheetApp.flush();
+      return { success: true };
+    });
   }
 
   // Actualizare în calup status plată (pentru restanțe rezolvate direct din sumar)
   if (action === "batchUpdateSchoolStatus") {
-    let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
-    const ids = JSON.parse(e.parameter.ids || "[]");
-    const newStatus = e.parameter.status || "Achitat";
-    // dataAchitat/comentariuPlata: completate la achitare; golite (string gol) la revenire la neachitat
-    const dataAchitat = e.parameter.dataAchitat !== undefined ? e.parameter.dataAchitat : null;
-    const comentariuPlata = e.parameter.comentariuPlata !== undefined ? e.parameter.comentariuPlata : null;
-    if (sh && ids.length > 0) {
-      const cols = ensureSheetColumns(sh, ["Data_Achitat", "Comentariu_Plata"]);
-      const maxRows = sh.getLastRow();
-      if (maxRows >= 2) {
-        const idCol = sh.getRange(2, 1, maxRows - 1, 1).getValues();
-        for (let i = 0; i < idCol.length; i++) {
-          if (ids.indexOf(String(idCol[i][0]).trim()) !== -1) {
-            sh.getRange(i + 2, 10).setValue(newStatus); // Col J = StatusPlata
-            if (dataAchitat !== null) sh.getRange(i + 2, cols["Data_Achitat"]).setValue(dataAchitat);
-            if (comentariuPlata !== null) sh.getRange(i + 2, cols["Comentariu_Plata"]).setValue(comentariuPlata);
+    return withScoalaActivitatiLock(e, () => {
+      let sh = ss.getSheetByName("Scoala_Activitati") || ss.getSheetByName("Activitati_Scoala");
+      const ids = JSON.parse(e.parameter.ids || "[]");
+      const newStatus = e.parameter.status || "Achitat";
+      // dataAchitat/comentariuPlata: completate la achitare; golite (string gol) la revenire la neachitat
+      const dataAchitat = e.parameter.dataAchitat !== undefined ? e.parameter.dataAchitat : null;
+      const comentariuPlata = e.parameter.comentariuPlata !== undefined ? e.parameter.comentariuPlata : null;
+      if (sh && ids.length > 0) {
+        const cols = ensureSheetColumns(sh, ["Data_Achitat", "Comentariu_Plata"]);
+        const maxRows = sh.getLastRow();
+        if (maxRows >= 2) {
+          const idCol = sh.getRange(2, 1, maxRows - 1, 1).getValues();
+          for (let i = 0; i < idCol.length; i++) {
+            if (ids.indexOf(String(idCol[i][0]).trim()) !== -1) {
+              sh.getRange(i + 2, 10).setValue(newStatus); // Col J = StatusPlata
+              if (dataAchitat !== null) sh.getRange(i + 2, cols["Data_Achitat"]).setValue(dataAchitat);
+              if (comentariuPlata !== null) sh.getRange(i + 2, cols["Comentariu_Plata"]).setValue(comentariuPlata);
+            }
           }
         }
       }
-    }
-    return returnResponse(e, { success: true });
+      SpreadsheetApp.flush();
+      return { success: true };
+    });
   }
 
   // 4. CRUD FOAIA Psaltire_Grup
@@ -643,12 +675,19 @@ function doGet(e) {
       p.culoare || "auto", p.statusImplicit || "", p.mesaj || "", p.activ === "NU" ? "NU" : "DA",
       now, now, auth.profile.email || ""];
     const idx = findRowIndexById(sh, id);
+    let rowIdx = idx;
     if (idx > 0) {
       row[15] = sh.getRange(idx, 16).getValue() || now; // DataCreare rămâne cea inițială
       row[17] = sh.getRange(idx, 18).getValue() || row[17]; // Autorul inițial rămâne
       sh.getRange(idx, 1, 1, row.length).setValues([row]);
     } else {
       sh.appendRow(row);
+      rowIdx = sh.getLastRow();
+    }
+    // v24.62: bifa „se poate intercala” (coloană adăugată la final dacă lipsește); clienții vechi n-o trimit și nu o schimbă
+    if (p.intercalare !== undefined) {
+      const colsSab = ensureSheetColumns(sh, ["Intercalare"]);
+      sh.getRange(rowIdx, colsSab["Intercalare"]).setValue(p.intercalare === "DA" ? "DA" : "NU");
     }
     return returnResponse(e, { success: true, id: id });
   }
@@ -1606,7 +1645,8 @@ function getOrCreateSchoolTemeSheet(ss) {
 // Scoala_Sabloane: un rând per profil de copil (Tip = Profil) sau per șablon de plată (Tip = Sablon).
 // Scoala_Tarife: istoricul prețurilor unui șablon; fiecare tarif are „ValabilDeLa” (aaaa-ll-zz).
 // Activitățile deja salvate în Scoala_Activitati își păstrează tariful și totalul lor — nu se recalculează.
-const SCOALA_SABLOANE_HEADERS = ["ID", "Tip", "Nume", "Copil", "Institutie", "ProfilId", "Titlu", "TipPlata", "OraStart", "OraSfarsit", "Ore", "Culoare", "StatusImplicit", "Mesaj", "Activ", "DataCreare", "DataModificare", "Autor"];
+const SCOALA_SABLOANE_HEADERS = ["ID", "Tip", "Nume", "Copil", "Institutie", "ProfilId", "Titlu", "TipPlata", "OraStart", "OraSfarsit", "Ore", "Culoare", "StatusImplicit", "Mesaj", "Activ", "DataCreare", "DataModificare", "Autor", "Intercalare"];
+// v24.62: „Intercalare” (DA/NU, la final) = activitățile din șablon se pot suprapune cu altele (ex. Semi, Catering)
 const SCOALA_TARIFE_HEADERS = ["ID", "SablonId", "ValabilDeLa", "Tarif", "Observatie", "Activ", "DataCreare", "Autor"];
 
 function getOrCreateScoalaSabloaneSheet(ss) {
@@ -1649,13 +1689,17 @@ function getScoalaSabloaneData(ss) {
   const out = { items: [], tarife: [] };
   const a = ss.getSheetByName("Scoala_Sabloane");
   if (a && a.getLastRow() >= 2) {
-    const rows = a.getRange(2, 1, a.getLastRow() - 1, SCOALA_SABLOANE_HEADERS.length).getDisplayValues();
+    const head = a.getRange(1, 1, 1, Math.max(a.getLastColumn(), 1)).getValues()[0].map(h => (h || "").toString().trim());
+    const ciInter = head.indexOf("Intercalare");
+    const width = Math.max(18, ciInter + 1);
+    const rows = a.getRange(2, 1, a.getLastRow() - 1, width).getDisplayValues();
     out.items = rows.filter(r => r[0]).map(r => ({
       id: r[0], tip: r[1] === "Profil" ? "Profil" : "Sablon", nume: r[2] || "", copil: r[3] || "", institutie: r[4] || "",
       profilId: r[5] || "", titlu: r[6] || "", tipPlata: r[7] || "", oraStart: r[8] || "", oraSfarsit: r[9] || "",
       ore: r[10] || "", culoare: r[11] || "auto", statusImplicit: r[12] || "", mesaj: r[13] || "",
       activ: (r[14] || "DA").toString().trim().toUpperCase() !== "NU",
-      dataCreare: r[15] || "", dataModificare: r[16] || "", autor: r[17] || ""
+      dataCreare: r[15] || "", dataModificare: r[16] || "", autor: r[17] || "",
+      intercalare: ciInter >= 0 && (r[ciInter] || "").toString().trim().toUpperCase() === "DA"
     }));
   }
   const b = ss.getSheetByName("Scoala_Tarife");
@@ -1736,6 +1780,43 @@ function deleteRowById(sheet, targetVal, colIndex) {
     if (values[i][0] && values[i][0].toString().trim() === targetVal.toString().trim()) {
       sheet.deleteRow(i + 2);
     }
+  }
+}
+
+// v24.62: șterge dintr-o singură citire toate rândurile cu ID-urile date (de jos în sus, pe blocuri continue)
+function deleteRowsByIds(sheet, ids, colIndex) {
+  if (!ids || !ids.length) return 0;
+  const maxRows = sheet.getLastRow();
+  if (maxRows < 2) return 0;
+  const want = {};
+  ids.forEach(id => { want[id.toString().trim()] = true; });
+  const values = sheet.getRange(2, colIndex, maxRows - 1, 1).getValues();
+  const rowsToDelete = [];
+  for (let i = 0; i < values.length; i++) {
+    if (values[i][0] && want[values[i][0].toString().trim()]) rowsToDelete.push(i + 2);
+  }
+  for (let j = rowsToDelete.length - 1; j >= 0;) {
+    let end = rowsToDelete[j], start = end;
+    while (j - 1 >= 0 && rowsToDelete[j - 1] === start - 1) { j--; start--; }
+    sheet.deleteRows(start, end - start + 1);
+    j--;
+  }
+  return rowsToDelete.length;
+}
+
+// v24.62: scrierile în Scoala_Activitati rulează pe rând. Dacă altă scriere ține lacătul prea mult, aplicația
+// primește „retry” și reîncearcă singură (salvarea pe ID e idempotentă: aceeași cerere de două ori dă același rezultat).
+function withScoalaActivitatiLock(e, fn) {
+  const lock = LockService.getScriptLock();
+  if (!lock.tryLock(30000)) {
+    return returnResponse(e, { success: false, retry: true, error: "Serverul salvează altă modificare. Se reîncearcă." });
+  }
+  try {
+    return returnResponse(e, fn());
+  } catch (err) {
+    return returnResponse(e, { success: false, retry: true, error: (err && err.message) || String(err) });
+  } finally {
+    lock.releaseLock();
   }
 }
 

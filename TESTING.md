@@ -2,6 +2,16 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v24.62 — Activități din șablon + „se poate intercala”
+
+Deploy `_API.gs` (New version), apoi „Curăță Cache & Reîncarcă” până apare v24.62.
+1. Școală: selectează 5–10 zile → adaugă o activitate obișnuită (ex. Engleză 12:00–14:00) → Salvează. Imediat, pe aceleași zile, alege 🔁 Din șablon „Semi” → Salvează. Așteaptă 1 minut și apasă sincronizarea → toate activitățile rămân. În sheet, `Scoala_Activitati` are toate rândurile.
+2. 🔁 Șabloane → ✏️ pe „Semi” → bifează „🔀 Se poate intercala” → Salvează → cardul arată „🔀 Se poate intercala”. La fel pentru „Catering”.
+3. Adaugă „Semi” peste o activitate existentă la aceeași oră → rămâne la ora aleasă (fără mesajul „Ora era ocupată”); 🔎 Verificare nu o mai arată ca suprapusă.
+4. Două activități fără bifă la aceeași oră → tot apar la 🔎 Verificare și se pot muta cu „⏰ Mută automat”.
+5. Mod avion: adaugă o activitate → rămâne afișată; repornește semnalul → după ~1 minut ajunge în sheet.
+6. Profil fără drepturi de admin, cu drept pe Școală: pașii 1 și 3.
+
 ## v24.61 — Bifele nu mai sar înapoi
 
 Doar frontend; „Curăță Cache & Reîncarcă” până apare v24.61.
