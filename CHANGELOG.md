@@ -1,5 +1,13 @@
 # CHANGELOG — DIiH Hub
 
+## v24.62 — 2026-12-03 — Școală: activitățile din șablon nu mai dispar + bifa „se poate intercala”
+
+Frontend (`index.html`, `sw.js`) și backend (`_API.gs`). **Necesită deploy** în Apps Script (fișierul `_API.gs`: `saveSchoolActivities`, `deleteSchoolActivity`, `batchUpdateSchoolStatus`, `saveSchoolSablon`, `getScoalaSabloaneData`; coloana nouă `Intercalare` din `Scoala_Sabloane` se adaugă singură la final la prima salvare a unui șablon sau cu `setupScoalaSabloane`).
+- **Activitățile nu mai dispar.** Cauza: când adăugai pe aceleași zile o activitate din șablon după ce adăugaseși altele pe mai multe zile, cele două salvări rulau în paralel pe server și rândurile uneia se pierdeau, deși serverul confirma. Aplicația le arăta câteva secunde, apoi sincronizarea le scotea.
+- Acum salvările din Școală pleacă pe rând, în bucăți mici, iar serverul scrie o singură modificare o dată (toate rândurile dintr-o dată). Aplicația verifică răspunsul și reîncearcă singură; ce nu a ajuns rămâne afișat și se trimite din nou (și după repornirea aplicației sau când revine semnalul).
+- **Șabloane → bifă nouă „🔀 Se poate intercala cu alte activități”** (ex. Semi, Catering). Activitățile din astfel de șabloane pot avea aceeași oră cu altele: nu se mai mută automat, nu împing alte activități în alt interval și nu mai apar ca „suprapuse” la 🔎 Verificare. Cardul șablonului arată bifa.
+- Activitățile vechi fără legătură cu șablonul sunt recunoscute după copil + instituție + titlu, ca la restul funcțiilor de șablon.
+
 ## v24.61 — 2026-12-02 — Bifele și butoanele nu mai „sar înapoi”
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
