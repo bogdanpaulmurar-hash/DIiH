@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v24.64 — 2026-12-11 — Școală: confirmi activitățile din săptămânile speciale
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- La 🔎 Verificare, fiecare rând „… e în Săptămâna Verde/Altfel. Verifică dacă are loc.” are acum butonul **✓ Are loc**. Apăsat, rândul dispare din „de confirmat”. Când sunt mai multe, **✓ Toate au loc** le confirmă dintr-o dată.
+- Confirmările se salvează în `Setari` (cheia nouă `Scoala_ConfirmariSaptSpeciale`, un rând adăugat) și se văd la toată familia. Sub listă apare „✓ N activități confirmate · reafișează”, ca să le poți readuce la verificare.
+- Butoanele apar doar pentru cine are drept de editare la Școală și la Setări (ex. admin).
+
 ## v24.63 — 2026-12-11 — Școală: „Salvează Activitate” trimite mereu în sheet
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script (backend-ul 24.62 deja publicat e cel corect).

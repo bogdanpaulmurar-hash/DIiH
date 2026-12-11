@@ -2,6 +2,13 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v24.64 — Confirmare săptămâni speciale
+
+1. Școală → 🔎 Verificare → deschide lista → „✓ Are loc” pe un rând → rândul dispare, „de confirmat” scade cu 1, apare „✓ 1 activitate confirmată · reafișează”.
+2. „✓ Toate au loc” → toate dispar. Sincronizează: rămân confirmate; pe alt telefon la fel.
+3. „reafișează” → confirmă → rândurile revin.
+4. Pe un profil fără drept la Setări, butoanele nu apar.
+
 ## v24.63 — Salvează Activitate trimite mereu în sheet
 
 Doar frontend. „⚡ Curăță Cache & Reîncarcă” până apare v24.63 (backend rămâne 24.62).

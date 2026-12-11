@@ -2831,7 +2831,7 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.63";
+    const APP_VERSION = "v24.64";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -5285,7 +5285,7 @@
         const st = untimed ? null : toMin(a.startHour || '08:00'), en = untimed ? null : toMin(a.endHour || '16:00');
         if (st !== null && en !== null && en <= st) issues.push({ date: a.date, text: `${a.date}: „${a.title}” (${a.child}) se termină înainte să înceapă (${a.startHour}–${a.endHour}).` });
         const sw = getSchoolSpecialWeekForDate(a.date, weeks);
-        if (sw) issues.push({ date: a.date, info: true, text: `${a.date}: „${a.title}” (${a.child}) e în ${sw.label}. Verifică dacă are loc.` });
+        if (sw && !schoolSpecialConfirmed().has(String(a.id))) issues.push({ date: a.date, info: true, actId: String(a.id), text: `${a.date}: „${a.title}” (${a.child}) e în ${sw.label}. Verifică dacă are loc.` });
         const key = `${a.date}|${(a.child || '').toLowerCase()}`;
         (byDayChild[key] = byDayChild[key] || []).push({ a, st, en, inter: schoolActCanInterleave(a, tplsInter) });
       });
@@ -5305,6 +5305,28 @@
       return issues.sort((a, b) => (a.info === b.info ? (a.date || '').localeCompare(b.date || '') : (a.info ? 1 : -1)));
     }
 
+    // v24.64: activitățile din săptămânile speciale confirmate („✓ Are loc”) nu mai apar la „de confirmat”.
+    // Lista de ID-uri stă în Setari, cheia Scoala_ConfirmariSaptSpeciale (JSON), comună pentru toată familia.
+    const SCHOOL_SW_CONFIRM_KEY = 'Scoala_ConfirmariSaptSpeciale';
+    function schoolSpecialConfirmed() {
+      try { const v = JSON.parse(settingsRaw[SCHOOL_SW_CONFIRM_KEY] || '[]'); return new Set(Array.isArray(v) ? v.map(String) : []); } catch (e) { return new Set(); }
+    }
+    function confirmSchoolSpecialWeekAct(ids) {
+      const set = schoolSpecialConfirmed();
+      (Array.isArray(ids) ? ids : [ids]).forEach(id => { if (id) set.add(String(id)); });
+      // păstrăm doar ID-urile activităților care mai există, ca valoarea din Setari să nu crească la nesfârșit
+      const live = new Set(getRealSchoolActivities().map(a => String(a.id)));
+      saveSettingRaw(SCHOOL_SW_CONFIRM_KEY, JSON.stringify(Array.from(set).filter(id => live.has(id))));
+      renderSchoolAlertsBox();
+      showToast('✓ Confirmat: are loc.');
+    }
+    function resetSchoolSpecialConfirmations() {
+      showGenericConfirm('Reafișez la „de confirmat” toate activitățile confirmate din săptămânile speciale?', () => {
+        saveSettingRaw(SCHOOL_SW_CONFIRM_KEY, '[]');
+        renderSchoolAlertsBox();
+      }, 'Confirmări', 'Reafișează');
+    }
+
     function renderSchoolAlertsBox() {
       const box = document.getElementById('schoolAlertsBox');
       if (!box) return;
@@ -5320,16 +5342,21 @@
       if (pending.length > 0) {
         html += `<p class="text-[10px] text-slate-500 px-1">${pending.map(t => `${t.icon} ${t.label}`).join(' și ')} ${schoolYear}: neanunțată${pending.length > 1 ? 'e' : ''} încă${admin ? '. Setează intervalul din 🗓️ Calendar când îl anunță inspectoratul.' : '.'}</p>`;
       }
+      const canConfirm = authCanEdit('scoala') && authCanEdit('setari'); // salvarea merge în Setari (setSettingRaw)
+      const infoIds = issues.filter(i => i.info && i.actId).map(i => i.actId);
+      const confirmedCount = schoolSpecialConfirmed().size;
       if (issues.length > 0) {
         html += `
           <details class="bg-cardbg border ${problems ? 'border-amber-700/70' : 'border-bordercol'} rounded-xl px-3 py-2 text-[11px]">
             <summary class="cursor-pointer select-none font-semibold ${problems ? 'text-amber-300' : 'text-slate-400'}">🔎 Verificare: ${problems} ${problems === 1 ? 'problemă' : 'probleme'}${issues.length > problems ? `, ${issues.length - problems} de confirmat` : ''}</summary>
             <div class="space-y-1 pt-2">
               ${fixable ? `<button onclick="autoFixSchoolOverlaps()" class="w-full my-1 text-[11px] bg-cyan-900 border border-cyan-700 text-cyan-100 px-2 py-1.5 rounded-lg font-bold">⏰ Mută automat suprapunerile în intervale libere (${fixable})</button>` : ''}
-              ${issues.map(i => `<p onclick="${i.date ? `jumpToSchoolDate('${i.date}')` : ''}" class="${i.date ? 'cursor-pointer hover:underline' : ''} ${i.info ? 'text-slate-400' : 'text-amber-200'}">${i.info ? 'ℹ️' : '⚠️'} ${escapeHtmlText(i.text)}</p>`).join('')}
+              ${canConfirm && infoIds.length > 1 ? `<button onclick='confirmSchoolSpecialWeekAct(${JSON.stringify(infoIds)})' class="w-full my-1 text-[11px] bg-emerald-900 border border-emerald-700 text-emerald-100 px-2 py-1.5 rounded-lg font-bold">✓ Toate au loc (${infoIds.length})</button>` : ''}
+              ${issues.map(i => `<div class="flex items-start gap-2"><p onclick="${i.date ? `jumpToSchoolDate('${i.date}')` : ''}" class="flex-1 ${i.date ? 'cursor-pointer hover:underline' : ''} ${i.info ? 'text-slate-400' : 'text-amber-200'}">${i.info ? 'ℹ️' : '⚠️'} ${escapeHtmlText(i.text)}</p>${i.info && i.actId && canConfirm ? `<button onclick="event.stopPropagation(); confirmSchoolSpecialWeekAct('${escapeHtmlText(i.actId).replace(/'/g, '&#39;')}')" class="shrink-0 text-[10px] bg-emerald-900/60 border border-emerald-700 text-emerald-200 px-2 py-0.5 rounded-lg">✓ Are loc</button>` : ''}</div>`).join('')}
             </div>
           </details>`;
       }
+      if (confirmedCount > 0 && canConfirm) html += `<p class="text-[10px] text-slate-500 px-1">✓ ${confirmedCount} ${confirmedCount === 1 ? 'activitate confirmată' : 'activități confirmate'} în săptămânile speciale · <span onclick="resetSchoolSpecialConfirmations()" class="underline cursor-pointer">reafișează</span></p>`;
       box.innerHTML = html;
       box.classList.toggle('hidden', !html);
     }
