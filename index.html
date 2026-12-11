@@ -2831,7 +2831,7 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.62";
+    const APP_VERSION = "v24.63";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -3163,7 +3163,7 @@
           job.tries = (job.tries || 0) + 1;
           schoolWqPersist();
           if (job.tries >= 3) {
-            if (!schoolWqWarned) { schoolWqWarned = true; showToast('⚠️ Activitățile nu au ajuns încă în sheet. Le păstrez și reîncerc singur.'); }
+            if (!schoolWqWarned) { schoolWqWarned = true; showToast('⚠️ Activitățile nu au ajuns încă în sheet. Le păstrez și reîncerc singur.' + (res && res.error ? ' (' + res.error + ')' : '')); try { logEventToCloud('SCHOOL_SAVE_RETRY', 'scoala', job.action, (res && res.error) || 'fără răspuns de la server', 'WARNING'); } catch (e) {} }
             job.tries = 0;
             schoolWqPersist();
             schoolWqTimer = setTimeout(schoolWqRun, 60000);
@@ -5618,7 +5618,7 @@
       const preview = changes.slice(0, 5).map(c => `• ${fmtRoDateShort(c.a.date)} „${c.a.title}” ${c.a.startHour}–${c.a.endHour} → ${c.startHour}–${c.endHour}`).join('\n');
       showGenericConfirm(`Mut ${changes.length} ${changes.length === 1 ? 'activitate' : 'activități'} în primul interval liber din aceeași zi:\n${preview}${changes.length > 5 ? '\n…' : ''}`, async () => {
         changes.forEach(c => { c.a.startHour = c.startHour; c.a.endHour = c.endHour; c.a.noHours = false; });
-        localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+        safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
         renderSchoolDisplay();
         const items = changes.map(c => c.a);
         items.forEach(it => shieldSet('school', it.id, it));
@@ -5640,7 +5640,7 @@
       if (legacy.length === 0) return;
       showGenericConfirm(`Se șterg ${legacy.length} activități „Săptămâna Verde/Altfel” generate automat. Intervalele salvate rămân și apar în continuare ca fundal în calendar.`, async () => {
         schoolActivities = schoolActivities.filter(a => !isGeneratedSpecialWeekActivity(a));
-        localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+        safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
         renderSchoolDisplay();
         onSchoolCalYearChange();
         let failed = 0;
@@ -5655,11 +5655,24 @@
 
     const APP_PLACEHOLDER_1PX = 'data:image/gif;base64,R0lGODlhAQABAIAAAAAAAP///yH5BAEAAAAALAAAAAABAAEAAAIBTAA7';
 
+    // v24.63: memoria locală a browserului e comună tuturor paginilor de pe același site (github.io) și se poate umple.
+    // O salvare locală eșuată nu mai oprește trimiterea spre sheet; prima eroare din sesiune se notează în LOG_Sistem.
+    let localQuotaLogged = false;
     function safeLocalStorageSetItem(key, value) {
       try {
         localStorage.setItem(key, value);
+        return true;
       } catch (e) {
         console.warn(`Nu s-a putut salva local '${key}' (posibil cotă depășită):`, e);
+        if (!localQuotaLogged) {
+          localQuotaLogged = true;
+          try {
+            let total = 0;
+            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); total += k.length + (localStorage.getItem(k) || '').length; }
+            setTimeout(() => logEventToCloud('LOCAL_STORAGE_FULL', 'storage', key, `Nu s-a putut salva local '${key}' (${Math.round(String(value).length / 1024)} KB). Memorie locală folosită: ~${Math.round(total / 1024)} KB. ${(e && e.name) || ''}`, 'WARNING'), 0);
+          } catch (e2) {}
+        }
+        return false;
       }
     }
 
@@ -6284,7 +6297,7 @@
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
           schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
-          localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+          safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
           allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
@@ -6391,7 +6404,7 @@
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
           schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
-          localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+          safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
           allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
@@ -8688,7 +8701,7 @@
             act.paymentStatus = 'În așteptare';
             act.dataAchitat = '';
             act.comentariuPlata = '';
-            localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+            safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
             renderSchoolDisplay();
             renderDrillDownList();
             showToast(`Status actualizat: ${act.paymentStatus}`);
@@ -8702,7 +8715,7 @@
 
       act.paymentStatus = 'Achitat';
       act.dataAchitat = localDateStr();
-      localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+      safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
       renderSchoolDisplay();
       renderDrillDownList();
       showToast(`Status actualizat: ${act.paymentStatus}`);
@@ -8719,7 +8732,7 @@
         const act = schoolActivities.find(a => a.id === id);
         if (act) { act.paymentStatus = 'Achitat'; act.dataAchitat = todayStr; }
       });
-      localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+      safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
       renderSchoolDisplay();
       renderDrillDownList();
       showToast(`${ids.length} activități marcate ca Achitat!`);
@@ -9126,13 +9139,24 @@
         if (targetAct && targetAct.paymentStatus === 'Achitat' && newStatus !== 'Achitat' && (targetAct.dataAchitat || targetAct.comentariuPlata)) {
           showGenericConfirm(
             `Activitatea „${targetAct.title}” era marcată Achitat la data ${targetAct.dataAchitat || '-'}. Revenind pe „${newStatus}”, se golesc data achitării și comentariul de plată. Continui?`,
-            () => { logSchoolPaymentRevertToAppLog(targetAct); performSaveSchoolActivity(); },
+            () => { logSchoolPaymentRevertToAppLog(targetAct); performSaveSchoolActivitySafe(); },
             "Revenire pe neachitat"
           );
           return;
         }
       }
-      performSaveSchoolActivity();
+      performSaveSchoolActivitySafe();
+    }
+
+    // v24.63: o eroare neprevăzută la salvare nu mai trece neobservată (înainte butonul părea că nu face nimic)
+    function performSaveSchoolActivitySafe() {
+      try {
+        performSaveSchoolActivity();
+      } catch (e) {
+        console.error('Salvare activitate eșuată:', e);
+        showToast('⚠️ Activitatea nu s-a putut salva: ' + ((e && e.message) || 'eroare necunoscută'));
+        try { logEventToCloud('SCHOOL_SAVE_ERROR', 'scoala', 'save', `${(e && e.name) || ''}: ${(e && e.message) || e}`, 'ERROR'); } catch (e2) {}
+      }
     }
 
     function performSaveSchoolActivity() {
@@ -9187,7 +9211,7 @@
           targetAct.dataAchitat = dataAchitat;
           targetAct.comentariuPlata = comentariuPlata;
         }
-        localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+        safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
         if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate modificată cu succes!");
 
         if (targetAct) {
@@ -9236,7 +9260,7 @@
         payload.push(item);
       });
 
-      localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+      safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
       if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate salvată!");
 
       payload.forEach(it => shieldSet('school', it.id, it, true));
@@ -9292,7 +9316,7 @@
         }
       });
 
-      localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+      safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
       showToast(`${updatedPayload.length} activități actualizate la calup!`);
       if (movedSlots.length || noRoomSlot) setTimeout(() => schoolSlotToast(movedSlots, noRoomSlot), 2500);
 
@@ -9305,7 +9329,7 @@
 
     function deleteSchoolActivity(id) {
       schoolActivities = schoolActivities.filter(a => a.id !== id);
-      localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+      safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
       showToast("Activitate ștearsă!");
 
       shieldSet('school', id, null);
@@ -9382,7 +9406,7 @@
     }
 
     function persistSchoolTemeLocal() {
-      localStorage.setItem('diih_school_teme', JSON.stringify(allSchoolTeme));
+      safeLocalStorageSetItem('diih_school_teme', JSON.stringify(allSchoolTeme));
       updateSchoolTemeBadge();
     }
 
@@ -10119,7 +10143,7 @@
             if (!act.templateId) act.templateId = s.id;
             payload.push(act);
           });
-          localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
+          safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
           payload.forEach(it => shieldSet('school', it.id, it));
           schoolEnqueueSave(payload);
           showToast(`${payload.length} activități actualizate la noul preț.`);

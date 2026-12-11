@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v24.63 — 2026-12-11 — Școală: „Salvează Activitate” trimite mereu în sheet
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script (backend-ul 24.62 deja publicat e cel corect).
+- **Publică și reparațiile din v24.62** (salvări pe rând, reîncercare automată, bifa „🔀 Se poate intercala”), care nu ajunseseră în aplicația live: telefonul rula încă v24.61 cu backend 24.62.
+- **Butonul „Salvează Activitate” nu mai pare mort.** Cauza găsită: dacă memoria locală a browserului e plină (e comună tuturor paginilor de pe github.io), salvarea locală dădea eroare și oprea totul înainte să trimită activitățile spre sheet. Acum o salvare locală eșuată nu mai blochează trimiterea; activitățile ajung în `Scoala_Activitati` și apar după sincronizare.
+- Orice altă eroare la salvare apare acum pe ecran („⚠️ Activitatea nu s-a putut salva: …”), nu mai trece neobservată, și se notează în `LOG_Sistem` (`SCHOOL_SAVE_ERROR`). Memoria locală plină se notează o dată pe sesiune (`LOCAL_STORAGE_FULL`), iar o salvare respinsă de server de 3 ori arată motivul primit (`SCHOOL_SAVE_RETRY`).
+
 ## v24.62 — 2026-12-03 — Școală: activitățile din șablon nu mai dispar + bifa „se poate intercala”
 
 Frontend (`index.html`, `sw.js`) și backend (`_API.gs`). **Necesită deploy** în Apps Script (fișierul `_API.gs`: `saveSchoolActivities`, `deleteSchoolActivity`, `batchUpdateSchoolStatus`, `saveSchoolSablon`, `getScoalaSabloaneData`; coloana nouă `Intercalare` din `Scoala_Sabloane` se adaugă singură la final la prima salvare a unui șablon sau cu `setupScoalaSabloane`).

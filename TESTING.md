@@ -2,6 +2,13 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v24.63 — Salvează Activitate trimite mereu în sheet
+
+Doar frontend. „⚡ Curăță Cache & Reîncarcă” până apare v24.63 (backend rămâne 24.62).
+1. Școală: selectează 7, 8, 9, 10, 14, 15 decembrie → 🔁 Din șablon „Catering” → Achitat → Salvează Activitate → apare „Activitate salvată!”, zilele arată Catering. După 1 minut și o sincronizare, activitățile sunt încă acolo, iar în `Scoala_Activitati` sunt 6 rânduri noi.
+2. Dacă apare „⚠️ Activitatea nu s-a putut salva” sau „nu au ajuns încă în sheet”, notează textul din paranteză (e motivul) și caută în `LOG_Sistem` rândurile `SCHOOL_SAVE_*` / `LOCAL_STORAGE_FULL`.
+3. Pașii din v24.62 de mai jos (intercalare, mod avion) rămân valabili.
+
 ## v24.62 — Activități din șablon + „se poate intercala”
 
 Deploy `_API.gs` (New version), apoi „Curăță Cache & Reîncarcă” până apare v24.62.
