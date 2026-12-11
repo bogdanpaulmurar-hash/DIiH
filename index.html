@@ -2831,7 +2831,7 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.61";
+    const APP_VERSION = "v24.62";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -3090,6 +3090,99 @@
       const sentAt = Date.now();
       sendWrite(url, noRetry ? 2 : 1, () => shieldAck(coll, keys, sentAt), onFail || null);
     }
+
+    // ====== ȘCOALĂ: COADĂ DE SCRIERI (v24.62) ======
+    // Cauza activităților care „apăreau câteva secunde și dispăreau”: salvările pe multe zile plecau toate deodată
+    // (zilele adăugate în masă, apoi aceleași zile din șablon) și rulau în paralel pe server; rândurile unei scrieri se
+    // pierdeau, serverul confirma totuși, iar sincronizarea de după confirmare aducea lista fără ele. Acum scrierile din
+    // Școală pleacă pe rând, în bucăți mici, cu verificarea răspunsului; ce nu ajunge rămâne în coadă (și după repornire)
+    // și se reîncearcă singur, iar activitatea rămâne afișată cât timp așteaptă.
+    const SCHOOL_WQ_KEY = 'diih_school_write_queue';
+    let schoolWriteQueue = (() => { try { const q = JSON.parse(localStorage.getItem(SCHOOL_WQ_KEY) || '[]'); return Array.isArray(q) ? q : []; } catch (e) { return []; } })();
+    let schoolWqBusy = false, schoolWqTimer = null, schoolWqWarned = false;
+    function schoolWqPersist() { try { localStorage.setItem(SCHOOL_WQ_KEY, JSON.stringify(schoolWriteQueue)); } catch (e) {} }
+    function schoolWqIds(job) { return job.action === 'saveSchoolActivities' ? (job.data || []).map(x => x.id) : [job.id]; }
+    // Salvare (adăugare sau editare) a unor activități: bucăți de cel mult 8 activități / ~5000 de caractere în adresă
+    function schoolEnqueueSave(items) {
+      let chunk = [], len = 0;
+      const flush = () => { if (chunk.length) schoolWriteQueue.push({ action: 'saveSchoolActivities', data: chunk, tries: 0 }); chunk = []; len = 0; };
+      (items || []).forEach(it => {
+        const sz = encodeURIComponent(JSON.stringify(it)).length;
+        if (chunk.length && (chunk.length >= 8 || len + sz > 5000)) flush();
+        chunk.push(JSON.parse(JSON.stringify(it)));
+        len += sz;
+      });
+      flush();
+      schoolWqPersist();
+      schoolWqRun();
+    }
+    function schoolEnqueueDelete(id) {
+      schoolWriteQueue.push({ action: 'deleteSchoolActivity', id: id, tries: 0 });
+      schoolWqPersist();
+      schoolWqRun();
+    }
+    // Ține modificarea afișată cât timp scrierea ei așteaptă în coadă (scutul expiră altfel după 3 minute)
+    function schoolWqShield(job) {
+      if (job.action === 'saveSchoolActivities') {
+        (job.data || []).forEach(it => shieldSet('school', it.id, schoolActivities.find(a => a.id === it.id) || it, true));
+      } else {
+        shieldSet('school', job.id, null);
+      }
+    }
+    async function schoolWqRun() {
+      if (schoolWqBusy) return;
+      schoolWqBusy = true;
+      clearTimeout(schoolWqTimer);
+      let wrote = false;
+      try {
+        while (schoolWriteQueue.length) {
+          const job = schoolWriteQueue[0];
+          const ids = schoolWqIds(job);
+          schoolWqShield(job);
+          const sentAt = Date.now();
+          let res = null;
+          try {
+            const params = { ...apiAuthParams(), action: job.action };
+            if (job.action === 'saveSchoolActivities') params.data = JSON.stringify(job.data); else params.id = job.id;
+            res = await apiJsonp(params, 90000);
+          } catch (e) { res = null; }
+          if (res && res.success === true) {
+            shieldAck('school', ids, sentAt);
+            schoolWriteQueue.shift();
+            schoolWqPersist();
+            wrote = true;
+            continue;
+          }
+          if (res && res.forbidden) {
+            // Fără drept de scriere: nu are rost să mai încercăm
+            schoolWriteQueue.shift();
+            schoolWqPersist();
+            showToast('⚠️ Nu ai drept să salvezi în Școală; modificarea nu a ajuns în sheet.');
+            continue;
+          }
+          job.tries = (job.tries || 0) + 1;
+          schoolWqPersist();
+          if (job.tries >= 3) {
+            if (!schoolWqWarned) { schoolWqWarned = true; showToast('⚠️ Activitățile nu au ajuns încă în sheet. Le păstrez și reîncerc singur.'); }
+            job.tries = 0;
+            schoolWqPersist();
+            schoolWqTimer = setTimeout(schoolWqRun, 60000);
+            break;
+          }
+          await new Promise(r => setTimeout(r, 4000 * job.tries));
+        }
+      } finally {
+        schoolWqBusy = false;
+      }
+      if (!schoolWriteQueue.length) schoolWqWarned = false;
+      if (wrote && !schoolWriteQueue.length) {
+        clearTimeout(sendWrite._t);
+        sendWrite._t = setTimeout(() => fetchLiveData(false), 800);
+      }
+    }
+    // Ce a rămas netrimis la închiderea aplicației pleacă la pornire și când revine semnalul
+    setTimeout(() => { if (schoolWriteQueue.length) schoolWqRun(); }, 5000);
+    window.addEventListener('online', () => { if (schoolWriteQueue.length) schoolWqRun(); });
 
     function apiJsonp(params, timeoutMs) {
       return new Promise((resolve, reject) => {
@@ -5182,6 +5275,7 @@
       const weeks = getSchoolSpecialWeeks();
       const toMin = h => { const [hh, mm] = (h || '').split(':').map(Number); return isNaN(hh) ? null : hh * 60 + (mm || 0); };
       const byDayChild = {};
+      const tplsInter = schoolInterleaveTemplates();
       acts.forEach(a => {
         if (!/^\d{4}-\d{2}-\d{2}$/.test(a.date || '') || isNaN(new Date(a.date + 'T12:00:00'))) {
           issues.push({ date: '', text: `„${a.title || 'Fără titlu'}” (${a.child || '-'}) nu are o dată validă.` });
@@ -5193,7 +5287,7 @@
         const sw = getSchoolSpecialWeekForDate(a.date, weeks);
         if (sw) issues.push({ date: a.date, info: true, text: `${a.date}: „${a.title}” (${a.child}) e în ${sw.label}. Verifică dacă are loc.` });
         const key = `${a.date}|${(a.child || '').toLowerCase()}`;
-        (byDayChild[key] = byDayChild[key] || []).push({ a, st, en });
+        (byDayChild[key] = byDayChild[key] || []).push({ a, st, en, inter: schoolActCanInterleave(a, tplsInter) });
       });
       Object.values(byDayChild).forEach(list => {
         for (let i = 0; i < list.length; i++) {
@@ -5202,7 +5296,7 @@
             if ((x.a.child || '') === 'Toți' || (y.a.child || '') === 'Toți') continue;
             if (x.a.title === y.a.title && x.a.startHour === y.a.startHour && x.a.institution === y.a.institution) {
               issues.push({ date: x.a.date, text: `${x.a.date}: „${x.a.title}” (${x.a.child}) apare de două ori.` });
-            } else if (x.st !== null && y.st !== null && x.en !== null && y.en !== null && x.st < y.en && y.st < x.en) {
+            } else if (!x.inter && !y.inter && x.st !== null && y.st !== null && x.en !== null && y.en !== null && x.st < y.en && y.st < x.en) {
               issues.push({ date: x.a.date, text: `${x.a.date}: ${x.a.child} are activități suprapuse: „${x.a.title}” ${x.a.startHour}–${x.a.endHour} și „${y.a.title}” ${y.a.startHour}–${y.a.endHour}.` });
             }
           }
@@ -5432,18 +5526,47 @@
       return Array.isArray(a.reminders) && a.reminders.length === 0;
     }
 
+    // v24.62: activitățile dintr-un șablon cu bifa „se poate intercala” (ex. Semi, Catering) se pot suprapune cu
+    // altele: nu apar la „Verificare”, nu se mută automat și nu împing alte activități în alt interval.
+    // Legătura e templateId; activitățile vechi fără templateId se recunosc după copil + instituție + titlu (ca la șabloane).
+    function schoolInterleaveTemplates() {
+      try { return (schoolSabloane.items || []).filter(x => x.tip === 'Sablon' && x.intercalare); } catch (e) { return []; }
+    }
+    function schoolActCanInterleave(a, tpls) {
+      if (!a) return false;
+      const list = tpls || schoolInterleaveTemplates();
+      if (!list.length) return false;
+      if (a.templateId) return list.some(t => t.id === a.templateId);
+      return list.some(t => {
+        const e = sablonEffective(t);
+        const kt = sabNorm(e.titlu), ki = sabNorm(e.institutie);
+        return kt && sabNorm(a.title) === kt && sabNorm(a.child) === sabNorm(e.copil) && (!ki || sabNorm(a.institution) === ki);
+      });
+    }
+    // Pentru formular: șablonul ales (sau al activității editate) permite intercalarea?
+    function schoolFormCanInterleave(act) {
+      try {
+        const tid = schoolFormTemplateId || (act && act.templateId) || '';
+        if (tid) { const t = sabGet(tid); return !!(t && t.intercalare); }
+        return act ? schoolActCanInterleave(act) : false;
+      } catch (e) { return false; }
+    }
+
     function schoolToMin(h) { const [hh, mm] = String(h || '').split(':').map(Number); return isNaN(hh) ? null : hh * 60 + (mm || 0); }
     function schoolFromMin(m) { return `${String(Math.floor(m / 60)).padStart(2, '0')}:${String(m % 60).padStart(2, '0')}`; }
 
     // Caută primul interval liber de aceeași durată, în aceeași zi, pentru același copil.
     // busyOverride: listă de intervale [start, end] în minute (folosită la rezolvarea în calup).
-    function findFreeSchoolSlot(dateStr, child, startHour, endHour, excludeId, busyOverride) {
+    // selfInterleaves (v24.62): activitatea salvată se poate intercala, deci rămâne la ora aleasă.
+    function findFreeSchoolSlot(dateStr, child, startHour, endHour, excludeId, busyOverride, selfInterleaves) {
       const st = schoolToMin(startHour), en = schoolToMin(endHour);
       if (st === null || en === null || en <= st) return { startHour, endHour, moved: false };
       if ((child || '') === 'Toți') return { startHour, endHour, moved: false };
+      if (selfInterleaves) return { startHour, endHour, moved: false };
       const dur = en - st;
+      const tpls = busyOverride ? null : schoolInterleaveTemplates();
       const busy = busyOverride || getRealSchoolActivities()
-        .filter(a => a.date === dateStr && a.id !== excludeId && !isSchoolActUntimed(a) && (a.child || '') !== 'Toți' && (a.child || '').toLowerCase() === (child || '').toLowerCase())
+        .filter(a => a.date === dateStr && a.id !== excludeId && !isSchoolActUntimed(a) && (a.child || '') !== 'Toți' && (a.child || '').toLowerCase() === (child || '').toLowerCase() && !schoolActCanInterleave(a, tpls))
         .map(a => [schoolToMin(a.startHour), schoolToMin(a.endHour)]).filter(([x, y]) => x !== null && y !== null && y > x);
       const clash = s => busy.some(([bs, be]) => s < be && bs < s + dur);
       if (!clash(st)) return { startHour, endHour, moved: false };
@@ -5463,8 +5586,9 @@
     // Suprapunerile existente (doar activități cu oră): ce s-ar muta
     function planSchoolOverlapFixes() {
       const groups = {};
+      const tpls = schoolInterleaveTemplates();
       getRealSchoolActivities().forEach(a => {
-        if (isSchoolActUntimed(a) || (a.child || '') === 'Toți') return;
+        if (isSchoolActUntimed(a) || (a.child || '') === 'Toți' || schoolActCanInterleave(a, tpls)) return;
         const s0 = schoolToMin(a.startHour), e0 = schoolToMin(a.endHour);
         if (s0 === null || e0 === null || e0 <= s0) return;
         const key = `${a.date}|${(a.child || '').toLowerCase()}`;
@@ -5498,17 +5622,8 @@
         renderSchoolDisplay();
         const items = changes.map(c => c.a);
         items.forEach(it => shieldSet('school', it.id, it));
-        try {
-          for (let i = 0; i < items.length; i += 10) {
-            const sentAt = Date.now();
-            const chunk = items.slice(i, i + 10);
-            await apiJsonp({ ...apiAuthParams(), action: 'saveSchoolActivities', data: JSON.stringify(chunk) });
-            shieldAck('school', chunk.map(it => it.id), sentAt);
-          }
-          showToast(`⏰ ${items.length} activități mutate în intervale libere.`);
-        } catch (e) {
-          showToast('Mutările s-au făcut în aplicație, dar nu toate au ajuns în sheet: ' + (e.message || 'eroare'));
-        }
+        schoolEnqueueSave(items);
+        showToast(`⏰ ${items.length} activități mutate în intervale libere.`);
       }, 'Rezolvă suprapunerile', 'Mută');
     }
 
@@ -9048,7 +9163,7 @@
       if (editingSchoolActivity) {
         const targetAct = schoolActivities.find(a => a.id === editingSchoolActivity.id);
         if (targetAct) {
-          const slot = findFreeSchoolSlot(targetAct.date, child, startHour, endHour, targetAct.id);
+          const slot = findFreeSchoolSlot(targetAct.date, child, startHour, endHour, targetAct.id, null, schoolFormCanInterleave(targetAct));
           if (slot.moved) movedSlots.push({ title, ...slot });
           if (slot.noRoom) noRoomSlot = true;
           targetAct.child = child;
@@ -9075,8 +9190,10 @@
         localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
         if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate modificată cu succes!");
 
-        shieldSet('school', targetAct.id, targetAct);
-        shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify([targetAct]))}&callback=void`, 'school', [targetAct.id]);
+        if (targetAct) {
+          shieldSet('school', targetAct.id, targetAct);
+          schoolEnqueueSave([targetAct]);
+        }
 
         cancelSchoolActivityEdit();
         renderSchoolDisplay();
@@ -9085,8 +9202,9 @@
 
       // Adăugare nouă pe zilele selectate
       const payload = [];
+      const formInterleaves = schoolFormCanInterleave(null);
       selectedSchoolDays.forEach(dateStr => {
-        const slot = findFreeSchoolSlot(dateStr, child, startHour, endHour, null);
+        const slot = findFreeSchoolSlot(dateStr, child, startHour, endHour, null, null, formInterleaves);
         if (slot.moved) movedSlots.push({ title, ...slot });
         if (slot.noRoom) noRoomSlot = true;
         // v24.59: cu șablon ales, fiecare zi primește tariful valabil la data ei
@@ -9122,7 +9240,7 @@
       if (movedSlots.length || noRoomSlot) schoolSlotToast(movedSlots, noRoomSlot); else showToast("Activitate salvată!");
 
       payload.forEach(it => shieldSet('school', it.id, it, true));
-      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(payload))}&callback=void`, 'school', payload.map(it => it.id));
+      schoolEnqueueSave(payload);
 
       renderSchoolDisplay();
     }
@@ -9151,7 +9269,7 @@
       let noRoomSlot = false;
       schoolActivities.forEach(a => {
         if (selectedSchoolDays.has(a.date) && a.title === editingSchoolActivity.title && a.child === editingSchoolActivity.child) {
-          const slot = findFreeSchoolSlot(a.date, a.child, startHour, endHour, a.id);
+          const slot = findFreeSchoolSlot(a.date, a.child, startHour, endHour, a.id, null, schoolFormCanInterleave(a));
           if (slot.moved) movedSlots.push({ title: a.title, ...slot });
           if (slot.noRoom) noRoomSlot = true;
           a.institution = institution;
@@ -9179,7 +9297,7 @@
       if (movedSlots.length || noRoomSlot) setTimeout(() => schoolSlotToast(movedSlots, noRoomSlot), 2500);
 
       updatedPayload.forEach(it => shieldSet('school', it.id, it));
-      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(updatedPayload))}&callback=void`, 'school', updatedPayload.map(it => it.id));
+      schoolEnqueueSave(updatedPayload);
 
       cancelSchoolActivityEdit();
       renderSchoolDisplay();
@@ -9191,7 +9309,7 @@
       showToast("Activitate ștearsă!");
 
       shieldSet('school', id, null);
-      shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=deleteSchoolActivity&id=${encodeURIComponent(id)}&callback=void`, 'school', [id]);
+      schoolEnqueueDelete(id);
 
       renderSchoolDisplay();
     }
@@ -9554,6 +9672,7 @@
         ore: it.ore === undefined || it.ore === null ? '' : String(it.ore), culoare: it.culoare || 'auto', statusImplicit: it.statusImplicit || '',
         mesaj: it.mesaj || '', activ: it.activ === false ? 'NU' : 'DA', callback: 'void'
       });
+      if (it.tip === 'Sablon') q.set('intercalare', it.intercalare ? 'DA' : 'NU');
       const script = document.createElement('script');
       script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&${q.toString()}`;
       document.body.appendChild(script);
@@ -9872,6 +9991,7 @@
         ${sabTimeFields('sab', s)}
         <div><label class="${SAB_LBL}">Culoare calendar</label><select id="sabCuloare" class="${SAB_IN}">${sabOptions(SAB_COLORS, s.culoare || 'auto')}</select></div>
         <div><label class="${SAB_LBL}">Mesaj în zi (opțional)</label><input id="sabMesaj" value="${sabEsc(s.mesaj || '')}" class="${SAB_IN}"></div>
+        <label class="flex items-start gap-2 text-xs text-slate-200 cursor-pointer"><input type="checkbox" id="sabIntercalare" ${s.intercalare ? 'checked' : ''} class="mt-0.5 w-4 h-4 accent-cyan-500"><span>🔀 Se poate intercala cu alte activități<br><span class="text-[10px] text-slate-400">ex. Semi, Catering: nu se mută automat și nu apare ca suprapunere</span></span></label>
         ${id ? '<p class="text-[11px] text-slate-400">Prețul nu se schimbă de aici: folosește „💲 Preț nou” pe card, ca să rămână istoricul.</p>' : `
         <div class="grid grid-cols-2 gap-2">
           <div><label class="${SAB_LBL}">Tarif / sumă (lei)</label><input type="number" step="0.01" min="0" id="sabTarif" value="${sabEsc(preset && preset.tarif !== undefined ? preset.tarif : '')}" class="${SAB_IN} text-center"></div>
@@ -9910,7 +10030,8 @@
         tipPlata: document.getElementById('sabTipPlata').value, statusImplicit: document.getElementById('sabStatus').value,
         oraStart: document.getElementById('sabOraStart').value, oraSfarsit: document.getElementById('sabOraSfarsit').value,
         ore: document.getElementById('sabOre').value, culoare: document.getElementById('sabCuloare').value,
-        mesaj: document.getElementById('sabMesaj').value.trim()
+        mesaj: document.getElementById('sabMesaj').value.trim(),
+        intercalare: !!(document.getElementById('sabIntercalare') || {}).checked
       };
       if (!old) {
         const tarifRaw = document.getElementById('sabTarif').value;
@@ -10000,10 +10121,7 @@
           });
           localStorage.setItem('diih_school_activities', JSON.stringify(schoolActivities));
           payload.forEach(it => shieldSet('school', it.id, it));
-          for (let i = 0; i < payload.length; i += 20) {
-            const chunk = payload.slice(i, i + 20);
-            shieldedWrite(`${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=saveSchoolActivities&data=${encodeURIComponent(JSON.stringify(chunk))}&callback=void`, 'school', chunk.map(it => it.id));
-          }
+          schoolEnqueueSave(payload);
           showToast(`${payload.length} activități actualizate la noul preț.`);
           renderSchoolSabloane();
           if (typeof renderSchoolDisplay === 'function') renderSchoolDisplay();
@@ -10055,6 +10173,7 @@
             <p class="text-[10px] text-slate-500">${cur ? (cur.beforeFirst ? 'de la ' : 'din ') + sabFmtDate(cur.valabilDeLa) : 'fără tarif'}</p>
           </div>
         </div>`;
+      if (s.intercalare) h += `<p class="text-[11px] text-cyan-300">🔀 Se poate intercala cu alte activități</p>`;
       if (next && (!cur || next.valabilDeLa !== cur.valabilDeLa)) h += `<p class="text-[11px] text-amber-300">⏭️ ${sabFmtLei(next.tarif)} de la ${sabFmtDate(next.valabilDeLa)}</p>`;
       h += `<p class="text-[10px] text-slate-500">${acts.length} activități în calendar · ${sabFmtLei(sum)} în total</p>
         <div class="flex flex-wrap gap-1.5">
