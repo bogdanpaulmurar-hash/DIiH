@@ -1,5 +1,10 @@
 # CHANGELOG — DIiH Hub
 
+## v24.65 — 2026-12-15 — Legături directe pentru widgeturi
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- Adresa `…/index.html#comasat` deschide direct Pomelnicul comasat, iar `…/index.html#scriptura` deschide tabul Scriptură. Folosite de widgeturile de pe ecranul telefonului.
+
 ## v24.64 — 2026-12-11 — Școală: confirmi activitățile din săptămânile speciale
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
