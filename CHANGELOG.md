@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v24.66 — 2026-12-16 — Psaltire: filtrele listei arată din nou persoanele
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- În lista grupului de Psaltire, filtrele **Grupul celor 20 Catisme** și **Copii bolnavi / alte nevoi** nu arătau pe nimeni, pentru că numele secțiunilor din filtru nu se potriveau cu cele din sheet. Acum filtrul recunoaște secțiunea după tip, oricum ar fi scrisă.
+- La **Editează** o persoană din grup sau de la copii bolnavi, secțiunea apare corect selectată. Înainte rămânea goală și, la salvare, persoana putea dispărea din pomenirea zilnică până la sincronizare.
+
 ## v24.65 — 2026-12-15 — Legături directe pentru widgeturi
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

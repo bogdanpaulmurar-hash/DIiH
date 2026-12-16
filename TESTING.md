@@ -2,6 +2,11 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v24.66 — Filtrele listei Psaltire
+1. Psaltire → lista grupului → filtrul „Grupul celor 20 Catisme” → apar persoanele din subgrupuri.
+2. Filtrul „Copii bolnavi / alte nevoi” → apar cei 88 de copii; „Părinți Duhovnici” → părinții.
+3. ✏️ pe o persoană din grup → secțiunea e „Grup Psaltire”, nu goală; salvezi fără schimbări → persoana rămâne în același filtru.
+
 ## v24.64 — Confirmare săptămâni speciale
 
 1. Școală → 🔎 Verificare → deschide lista → „✓ Are loc” pe un rând → rândul dispare, „de confirmat” scade cu 1, apare „✓ 1 activitate confirmată · reafișează”.
