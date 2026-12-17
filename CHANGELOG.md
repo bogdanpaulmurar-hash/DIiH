@@ -1,5 +1,10 @@
 # CHANGELOG — DIiH Hub
 
+## v24.69 — 2026-12-17 — Eliberare memorie locală
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- La pornire se șterge cheia veche `medsched-demo-v3` (alt proiect de pe același site, format depășit, nefolosit de codul actual), care ocupa ~2,5 MB din memoria locală comună.
+
 ## v24.68 — 2026-12-17 — Memorie locală plină: se eliberează cache-ul de poze, „Am citit” rezistent
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

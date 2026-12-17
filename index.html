@@ -2845,7 +2845,7 @@
         }
       };
     })();
-    const APP_VERSION = "v24.68";
+    const APP_VERSION = "v24.69";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -4498,6 +4498,8 @@
       initNotificationInputs();
       fetchDataFromSheet(false);
       registerServiceWorker();
+      // v24.69: cheie veche a altui proiect de pe același site (nefolosită de codul actual), ocupa ~2,5 MB din memoria locală comună
+      try { localStorage.removeItem('medsched-demo-v3'); } catch (e) {}
       // Legături directe din widgeturi: #comasat (pomelnicul comasat), #scriptura (Scriptură)
       setTimeout(() => {
         try {
