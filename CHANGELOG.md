@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v24.67 — 2026-12-17 — Scriptură: „Am citit” funcționează și cu memoria locală plină
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- Când memoria locală a browserului era plină (`LOCAL_STORAGE_FULL`), „Am citit” dădea eroare la salvarea locală și nu mai făcea nimic. Acum progresul rămâne în memorie și se trimite în cloud.
+- De verificat: ce ocupă ~5 MB în memoria locală (curățare).
+
 ## v24.66 — 2026-12-16 — Psaltire: filtrele listei arată din nou persoanele
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

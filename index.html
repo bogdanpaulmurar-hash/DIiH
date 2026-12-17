@@ -2831,7 +2831,7 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.66";
+    const APP_VERSION = "v24.67";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -12441,7 +12441,9 @@
       return getAllScripturaBooks().reduce((s, b) => s + b.caps, 0);
     }
 
+    let scripturaReadMemo = null;
     function getScripturaReadMap() {
+      if (scripturaReadMemo) return scripturaReadMemo;
       try {
         return JSON.parse(localStorage.getItem('diih_scriptura_read') || '{}');
       } catch (e) {
@@ -12568,7 +12570,9 @@
     }
 
     function saveScripturaReadMap(readMap) {
-      localStorage.setItem('diih_scriptura_read', JSON.stringify(readMap));
+      // v24.67: dacă memoria locală e plină, progresul rămâne în memorie și pleacă în cloud (înainte „Am citit” se oprea cu eroare)
+      try { localStorage.setItem('diih_scriptura_read', JSON.stringify(readMap)); scripturaReadMemo = null; }
+      catch (e) { scripturaReadMemo = readMap; }
       scheduleScripturaPush();
     }
     function scheduleScripturaPush(extra) {
