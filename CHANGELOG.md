@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v24.68 — 2026-12-17 — Memorie locală plină: se eliberează cache-ul de poze, „Am citit” rezistent
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- La eroare de cotă la orice salvare locală se șterg pozele din cache (`diih_img_*`, se reiau din Drive) și salvarea se reia.
+- „Am citit” nu se mai oprește dacă bifa din calendarul de rânduială nu se poate salva.
+- Mesajul `LOCAL_STORAGE_FULL` din consolă arată acum și cele mai mari 4 chei.
+
 ## v24.67 — 2026-12-17 — Scriptură: „Am citit” funcționează și cu memoria locală plină
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

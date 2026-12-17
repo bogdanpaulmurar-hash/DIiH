@@ -2831,7 +2831,21 @@
 
   <script>
     const GOOGLE_SCRIPT_API_URL = "https://script.google.com/macros/s/AKfycbwP7VaC5qkkG1ImHNByC_29it2Xm_pVpOkYAOSB3yGSSXQJOQ-UXqnmjPBAHgfgz2I20g/exec";    
-    const APP_VERSION = "v24.67";
+    // v24.68: când memoria locală e plină, se șterg mai întâi pozele din cache (se reiau din Drive) și salvarea se reia
+    (function () {
+      const nativeSet = Storage.prototype.setItem;
+      Storage.prototype.setItem = function (k, v) {
+        try { return nativeSet.call(this, k, v); }
+        catch (e) {
+          if (this !== window.localStorage) throw e;
+          let freed = false;
+          for (let i = this.length - 1; i >= 0; i--) { const kk = this.key(i); if (kk && kk.indexOf('diih_img_') === 0) { this.removeItem(kk); freed = true; } }
+          if (freed) return nativeSet.call(this, k, v);
+          throw e;
+        }
+      };
+    })();
+    const APP_VERSION = "v24.68";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -5703,8 +5717,9 @@
           localQuotaLogged = true;
           try {
             let total = 0;
-            for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); total += k.length + (localStorage.getItem(k) || '').length; }
-            setTimeout(() => logEventToCloud('LOCAL_STORAGE_FULL', 'storage', key, `Nu s-a putut salva local '${key}' (${Math.round(String(value).length / 1024)} KB). Memorie locală folosită: ~${Math.round(total / 1024)} KB. ${(e && e.name) || ''}`, 'WARNING'), 0);
+            const sizes = []; for (let i = 0; i < localStorage.length; i++) { const k = localStorage.key(i); const n = k.length + (localStorage.getItem(k) || '').length; total += n; sizes.push([k, n]); }
+            const top = sizes.sort((a, b) => b[1] - a[1]).slice(0, 4).map(x => x[0] + ' ' + Math.round(x[1] / 1024) + 'KB').join(', ');
+            setTimeout(() => logEventToCloud('LOCAL_STORAGE_FULL', 'storage', key, `Nu s-a putut salva local '${key}' (${Math.round(String(value).length / 1024)} KB). Memorie locală folosită: ~${Math.round(total / 1024)} KB. Cele mai mari: ${top}. ${(e && e.name) || ''}`, 'WARNING'), 0);
           } catch (e2) {}
         }
         return false;
@@ -12493,9 +12508,8 @@
       if (next.refId) setConcRefChecked(next.refId, true);
 
       // Bifează automat lectura scripturii în calendarul de rânduială pentru ziua de azi
-      if (typeof markRanduialaItemToday === 'function') {
-        markRanduialaItemToday('scriptura', true);
-      }
+      try { if (typeof markRanduialaItemToday === 'function') markRanduialaItemToday('scriptura', true); }
+      catch (e) { console.warn('rânduială', e); }
 
       const newNext = getNextScripturaChapter();
       showToast(`✓ Marcat citit: ${next.book.abbr}, ${next.cap}. De continuat: ${newNext.book.abbr}, ${newNext.cap}`);
