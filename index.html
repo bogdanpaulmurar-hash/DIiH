@@ -2845,7 +2845,7 @@
         }
       };
     })();
-    const APP_VERSION = "v24.69";
+    const APP_VERSION = "v24.70";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -5709,7 +5709,34 @@
     // v24.63: memoria locală a browserului e comună tuturor paginilor de pe același site (github.io) și se poate umple.
     // O salvare locală eșuată nu mai oprește trimiterea spre sheet; prima eroare din sesiune se notează în LOG_Sistem.
     let localQuotaLogged = false;
+    // v24.70: datele mari (notele de subsol Anania, ~8 MB) stau în IndexedDB, nu în localStorage (limită ~5 MB)
+    const IDB_BIG_KEYS = ['diih_note_anania'];
+    function idbOpenBig() {
+      return new Promise((res, rej) => {
+        const r = indexedDB.open('diih_big', 1);
+        r.onupgradeneeded = () => r.result.createObjectStore('kv');
+        r.onsuccess = () => res(r.result);
+        r.onerror = () => rej(r.error);
+      });
+    }
+    function idbPutBig(key, value) {
+      return idbOpenBig().then(db => new Promise((res, rej) => {
+        const t = db.transaction('kv', 'readwrite'); t.objectStore('kv').put(value, key);
+        t.oncomplete = () => res(true); t.onerror = () => rej(t.error);
+      })).catch(e => { console.warn('IndexedDB put', e); return false; });
+    }
+    function idbGetBig(key) {
+      return idbOpenBig().then(db => new Promise((res, rej) => {
+        const q = db.transaction('kv').objectStore('kv').get(key);
+        q.onsuccess = () => res(q.result || null); q.onerror = () => rej(q.error);
+      })).catch(() => null);
+    }
     function safeLocalStorageSetItem(key, value) {
+      if (IDB_BIG_KEYS.includes(key) && window.indexedDB) {
+        idbPutBig(key, value);
+        try { localStorage.removeItem(key); } catch (e) {}
+        return true;
+      }
       try {
         localStorage.setItem(key, value);
         return true;
@@ -6515,6 +6542,9 @@
       psaltireGrupData = cleanPsaltireGrup(JSON.parse(localStorage.getItem('diih_psaltire_grup') || '[]'));
       biblia360List = JSON.parse(localStorage.getItem('diih_biblia360') || '[]');
       allNoteAnania = JSON.parse(localStorage.getItem('diih_note_anania') || '[]');
+      if (!allNoteAnania.length) idbGetBig('diih_note_anania').then(v => {
+        try { if (v && !allNoteAnania.length) { allNoteAnania = JSON.parse(v); if (typeof renderNoteBibliaList === 'function') renderNoteBibliaList(); } } catch (e) { console.warn('note Anania din IndexedDB', e); }
+      });
       allGandulZilei = JSON.parse(localStorage.getItem('diih_gandul_zilei') || '[]');
       allModelCitire = JSON.parse(localStorage.getItem('diih_model_citire') || '[]');
       populateCategoryDropdown();

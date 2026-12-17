@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v24.70 — 2026-12-17 — Notele Anania în IndexedDB
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- Notele de subsol Anania (~8,6 MB) nu mai încap în localStorage (limită ~5 MB); se păstrează acum în IndexedDB (`diih_big`) și se încarcă la pornire. Datele din cloud nu se schimbă.
+- Corectat în v24.69: `sw.js` fusese golit din greșeală; restaurat.
+
 ## v24.69 — 2026-12-17 — Eliberare memorie locală
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
