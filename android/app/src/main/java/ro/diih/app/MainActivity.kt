@@ -46,14 +46,14 @@ class MainActivity : AppCompatActivity(), PageHost {
         /** WebView-ul vizibil, dacă aplicația e în față (acțiunile din widgeturi rulează direct aici). */
         fun foregroundWeb(): Pair<WebView, PageBridge>? {
             val a = current?.get() ?: return null
-            return if (a.resumed && a.pageLoaded) Pair(a.web, a.bridge) else null
+            return if (a.isFg && a.pageLoaded) Pair(a.web, a.bridge) else null
         }
     }
 
     private lateinit var web: WebView
     private lateinit var bridge: PageBridge
     private val store by lazy { Store(this) }
-    private var resumed = false
+    private var isFg = false
     private var pageLoaded = false
     private var pendingLink: String? = null
     private var fileCallback: ValueCallback<Array<Uri>>? = null
@@ -133,7 +133,7 @@ class MainActivity : AppCompatActivity(), PageHost {
 
     override fun onResume() {
         super.onResume()
-        resumed = true
+        isFg = true
         web.onResume()
         if (pageLoaded) {
             bridge.sendInfo()
@@ -149,7 +149,7 @@ class MainActivity : AppCompatActivity(), PageHost {
     }
 
     override fun onPause() {
-        resumed = false
+        isFg = false
         web.onPause()
         window.clearFlags(WindowManager.LayoutParams.FLAG_KEEP_SCREEN_ON)
         super.onPause()

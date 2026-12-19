@@ -1,7 +1,8 @@
-const CACHE_NAME = 'diih-cache-v24.70';
+const CACHE_NAME = 'diih-cache-v25.0';
 const ASSETS = [
   './index.html',
   './familie.js',
+  './apk.js',
   './rugaciuni-texte.js',
   './rugaciuni.js',
   './autoscroll.js',

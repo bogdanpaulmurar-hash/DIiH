@@ -1,5 +1,15 @@
 # CHANGELOG — DIiH Hub
 
+## v25.0 — 2026-12-19 — Aplicația Android (APK)
+
+Doar frontend (`index.html`, `familie.js`, `apk.js` nou, `sw.js`) și aplicația Android nouă (`android/`). Nu necesită deploy în Apps Script.
+- **Aplicație Android** (APK v1.0.0, din Releases): afișează aplicația live, deci orice versiune nouă a paginii ajunge și în APK fără reinstalare. Pe iPhone și în browser nu se schimbă nimic.
+- **Notificări cu aplicația închisă:** pragurile din Setări → Notificări, aniversările, reminderele din notițe și reminderele programate sunt programate pe telefon, la oră exactă, pe 7 zile înainte (și refăcute în fundal). Ce trimit ceilalți (cumpărături, evenimente, notițe) se verifică în fundal la ~15 minute.
+- **Setări doar în APK** (Setări → Notificări → „Pe acest telefon”): pe fiecare categorie, normală sau persistentă, ce se vede pe ecranul blocat și dacă aprinde ecranul câteva secunde (fără să-l țină pornit). Butoane „Gata” și „Amână 10 min” pe notificare.
+- **11 widgeturi**, câte unul pentru fiecare chenar din „Astăzi”, redimensionabile, cu butoane: Am citit (Scriptură), ◀ ▶ (Biblia 360, Gândul zilei), Azi/Urmează (Aniversări), bifă și „+ Adaugă” (Cumpărături), „+ Notiță”.
+- În APK: login Google cu contul de pe telefon (rezervă: codul de asociere), tipărire/PDF prin Android, rapoartele și copia de siguranță se salvează în Descărcări, „Ecran pornit” nativ.
+- Setări → versiuni: rândul nou „Aplicația Android (APK)”, lângă GitHub și Apps Script (doar în APK).
+
 ## v24.70 — 2026-12-17 — Notele Anania în IndexedDB
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
