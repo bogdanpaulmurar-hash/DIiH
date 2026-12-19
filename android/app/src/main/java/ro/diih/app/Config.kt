@@ -6,6 +6,6 @@ object Config {
     const val APP_URL = "$ORIGIN/DIiH/index.html"
     /** Doar pagina de pe aceste adrese rămâne în aplicație; restul se deschid în browser. */
     val IN_APP_HOSTS = setOf("bogdanpaulmurar-hash.github.io")
-    /** Versiunile APK publicate (Releases din repo; etichete „apk-v1.2.3”). */
-    const val RELEASES_API = "https://api.github.com/repos/bogdanpaulmurar-hash/DIiH/releases?per_page=20"
+    /** Ultima versiune APK publicată (fișier pe GitHub Pages: {"version":"1.2.3","url":"…apk"}). */
+    const val UPDATE_JSON = "$ORIGIN/DIiH/apk/latest.json"
 }

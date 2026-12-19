@@ -18,7 +18,7 @@ Aplicația familiei (PWA): Astăzi, Pomelnic, Calendar, Notițe, Cumpărături, 
 - `concordante.js` — datele modelului de citire „Cronologic-paralel cu concordanțe” (poziții, referințe, sursă, nivel); id-urile referințelor nu se reordonează
 - `familie.js` (remindere/familie, Ecran pornit), `adservio-marcaj.js`, `sw.js` (service worker), `manifest*.json`, `icons/`
 - `apk.js` — puntea cu aplicația Android (activă doar dacă există `window.DIiHAndroid`): plan de notificări, conținut widgeturi, acțiuni din widgeturi rulate prin funcțiile paginii
-- `android/` — aplicația Android (Kotlin, WebView pe pagina live). Versiunea APK (`versionName` în `android/app/build.gradle.kts`) se schimbă DOAR la modificări native; build local cu SDK, semnat cu cheia din fișierele private ale proiectului (nu din repo), publicat în Releases ca `apk-vX.Y.Z`
+- `android/` — aplicația Android (Kotlin, WebView pe pagina live). Versiunea APK (`versionName` în `android/app/build.gradle.kts`) se schimbă DOAR la modificări native; build local cu SDK, semnat cu cheia din fișierele private ale proiectului (nu din repo), publicat în `apk/` (APK + `apk/latest.json`, citit de aplicație pentru actualizare)
 - Backend Apps Script, copiat din script.google.com: `_API.gs…txt` (`doGet`/`doPost`, rutare), `_Familie.gs…txt`, `_Adservio.gs…txt`, `_Cod.gs…txt`, `_Psaltire.gs…txt`
 
 ## Versiune și livrare

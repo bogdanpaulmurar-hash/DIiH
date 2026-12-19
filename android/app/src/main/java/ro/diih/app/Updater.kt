@@ -9,13 +9,12 @@ import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
 import androidx.core.content.FileProvider
-import org.json.JSONArray
 import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Actualizarea părții native: caută în Releases o versiune „apk-vX.Y.Z” mai nouă și o instalează
+ * Actualizarea părții native: citește apk/latest.json de pe GitHub Pages și, dacă e o versiune mai nouă, și o instalează
  * PESTE cea existentă (aceeași cheie de semnare → datele rămân, fără dezinstalare).
  * Pagina în sine se actualizează singură, fără APK nou.
  */
@@ -39,21 +38,11 @@ object Updater {
             return ""
         }
         return try {
-            val c = URL(Config.RELEASES_API).openConnection() as HttpURLConnection
-            c.setRequestProperty("Accept", "application/vnd.github+json")
+            val c = URL(Config.UPDATE_JSON + "?t=" + System.currentTimeMillis()).openConnection() as HttpURLConnection
+            c.useCaches = false
             c.connectTimeout = 15_000; c.readTimeout = 20_000
-            val arr = JSONArray(c.inputStream.bufferedReader().use { it.readText() })
-            var best = ""; var url = ""
-            for (i in 0 until arr.length()) {
-                val r = arr.optJSONObject(i) ?: continue
-                if (r.optBoolean("draft") || r.optBoolean("prerelease")) continue
-                val tag = r.optString("tag_name"); if (!tag.startsWith("apk-v")) continue
-                val v = tag.removePrefix("apk-v")
-                val assets = r.optJSONArray("assets") ?: continue
-                var apk = ""
-                for (k in 0 until assets.length()) assets.optJSONObject(k)?.let { if (it.optString("name").endsWith(".apk")) apk = it.optString("browser_download_url") }
-                if (apk.isNotEmpty() && (best.isEmpty() || isNewer(v, best))) { best = v; url = apk }
-            }
+            val j = org.json.JSONObject(c.inputStream.bufferedReader().use { it.readText() })
+            val best = j.optString("version"); val url = j.optString("url")
             store.lastUpdateCheck = System.currentTimeMillis()
             store.latestVersion = best; store.latestApkUrl = url
             if (isNewer(best, BuildConfig.VERSION_NAME)) { if (prompt) offer(ctx); "Versiune nouă disponibilă: v$best" }

@@ -3,7 +3,7 @@
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
 ## v25.0 — Aplicația Android (APK)
-Pe Samsung. Instalează APK-ul din Releases (`apk-v1.0.0`).
+Pe Samsung. Instalează APK-ul de la …/DIiH/apk/DIiH-1.0.0.apk.
 1. Prima pornire: permite notificările; la baterie alege „Fără restricții”. Conectează-te cu Google (sau cu codul de asociere din Admin → Profile) → apar datele ca în PWA.
 2. Setări → Info/versiuni: „Aplicația Android (APK): v1.0.0”. Setări → Notificări → „Pe acest telefon”: Test pe fiecare categorie → apare notificarea. Pune „Remindere programate” pe Persistentă + Aprinde ecranul.
 3. Creează un reminder pentru peste 3 minute, închide aplicația (glisează din recente), blochează ecranul → notificarea apare la oră, ecranul se aprinde și se stinge singur; „Amână 10 min” o readuce.
