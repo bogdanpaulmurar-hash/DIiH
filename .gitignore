@@ -27,3 +27,11 @@ Backup/
 *.zip
 .env
 .env.*
+
+# Android (build local, chei de semnare — niciodată în repo)
+android/.gradle/
+android/build/
+android/app/build/
+android/local.properties
+*.jks
+*.keystore

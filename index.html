@@ -1724,6 +1724,7 @@
             <span class="font-bold text-cyan-300 block">Versiune pe acest dispozitiv: <span id="localAppVersionLabel">—</span></span>
             <p class="text-[11px] text-slate-300">Pe server (GitHub): <span id="serverAppVersionLabel" class="font-mono text-slate-400">se verifică…</span></p>
             <p class="text-[11px] text-slate-300">Backend (Apps Script): <span id="backendVersionLabel" class="font-mono text-slate-400">se verifică la sincronizare…</span></p>
+            <p id="apkVersionRow" class="hidden text-[11px] text-slate-300">Aplicația Android (APK): <span id="apkVersionLabel" class="font-mono text-slate-400">—</span></p>
             <div id="adminSheetLinkBox" class="hidden space-y-2">
             <p class="text-[10px] text-slate-400 font-mono break-all">ID: 107cZOxLdMMTuOsytriNmZt_d3FM0Nwz1z2ykzpnCcfY</p>
             <a href="https://docs.google.com/spreadsheets/d/107cZOxLdMMTuOsytriNmZt_d3FM0Nwz1z2ykzpnCcfY/edit" target="_blank" rel="noopener" class="w-full flex items-center justify-center space-x-1.5 bg-emerald-950 border border-emerald-700 text-emerald-200 py-2 rounded-xl font-bold hover:bg-emerald-900 transition">
@@ -6426,6 +6427,7 @@
 
         if (icon) icon.classList.remove('animate-spin');
         if (showFeedback) showToast("Sincronizat 1:1!");
+        if (window.DIiHApk) DIiHApk.onFullSync();
         logEventToCloud('SYNC_SUCCESS', 'database', 'all', `Primite: ${allPeople.length} persoane, ${allGanduri.length} gânduri, ${allShopping.length} produse, ${schoolActivities.length} activități școlare`, 'SUCCESS', dur);
         delete window[callbackName];
       };
@@ -7490,8 +7492,8 @@
       return parts.join(' • ');
     }
 
-    function computeTodaysAnniversaries(peopleList) {
-      const now = new Date();
+    function computeTodaysAnniversaries(peopleList, refDate) {
+      const now = refDate ? new Date(refDate) : new Date();
       const currentDay = now.getDate();
       const currentMonth = now.getMonth() + 1;
       const currentYear = now.getFullYear();
@@ -11677,6 +11679,7 @@
     }
 
     function checkAndTriggerScheduledNotifications() {
+      if (window.DIiHApk && DIiHApk.handlesScheduled()) { DIiHApk.planSoon(); return; }
       const now = new Date();
       const currentMinutes = now.getHours() * 60 + now.getMinutes();
       const todayDateStr = localDateStr(now);
@@ -11909,6 +11912,7 @@
       }
 
       applyOwnerWidgetsVisibility();
+      if (window.DIiHApk) DIiHApk.onTodayRendered();
     }
 
     // 10. REGISTRU POMELNIC & DROPDOWN
@@ -14459,6 +14463,7 @@
       if (typeof f === 'function') window[n] = function () { const a = arguments, self = this; return keepScroll(() => f.apply(self, a)); };
     });
   </script>
+  <script src="./apk.js?v=25.0"></script>
   <script src="./familie.js?v=24.25"></script>
   <script src="./rugaciuni-texte.js?v=24.48"></script>
   <script src="./rugaciuni.js?v=24.48"></script>

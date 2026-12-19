@@ -1,0 +1,29 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <color name="bg">#0B1020</color>
+    <color name="card">#151C2E</color>
+    <color name="border">#243049</color>
+    <style name="Theme.DIiH" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowBackground">@color/bg</item>
+        <item name="android:statusBarColor">@color/bg</item>
+        <item name="android:navigationBarColor">@color/bg</item>
+        <item name="colorPrimary">#10B981</item>
+        <item name="colorAccent">#10B981</item>
+    </style>
+    <style name="Theme.DIiH.Dialog" parent="Theme.AppCompat.Dialog">
+        <item name="android:windowBackground">@drawable/widget_bg</item>
+        <item name="colorAccent">#10B981</item>
+        <item name="android:textColorPrimary">#F1F5F9</item>
+        <item name="android:textColor">#F1F5F9</item>
+        <item name="windowNoTitle">true</item>
+        <item name="android:windowMinWidthMajor">90%</item>
+        <item name="android:windowMinWidthMinor">90%</item>
+    </style>
+    <style name="Theme.DIiH.Invisible" parent="Theme.AppCompat.NoActionBar">
+        <item name="android:windowIsTranslucent">true</item>
+        <item name="android:windowBackground">@android:color/transparent</item>
+        <item name="android:windowNoTitle">true</item>
+        <item name="android:windowAnimationStyle">@null</item>
+        <item name="android:backgroundDimEnabled">false</item>
+    </style>
+</resources>

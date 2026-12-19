@@ -528,6 +528,13 @@
     </div>`);
     famRenderBell();
   }
+  window.famInboxAddLocal = function (title, body, creat) {
+    inboxLocal.unshift({ id: 'L-' + Date.now() + '-' + Math.floor(Math.random() * 1000), creat: creat || new Date().toISOString().slice(0, 19).replace('T', ' '), titlu: title, mesaj: body, citit: false, tip: 'local', owner: myEmail() });
+    inboxLocal = inboxLocal.slice(0, 60);
+    LS.set(INBOX_LOCAL, inboxLocal);
+    famRenderBell();
+    if (centerOpen) famRenderCenter();
+  };
   window.famNotif = { open: famOpenItem, close: famCloseCenter, show: famOpenCenter, markAll: () => markRead([], true), respond: famRespond, render: famRenderCenter, toggleEv: famEvToggleForm, sendEv: famEvSubmit, setInbox: famSetInbox, renderBell: () => { famRenderBell(); if (centerOpen) famRenderCenter(); } };
 
   // =====================================================================
@@ -831,6 +838,7 @@
     return false;
   }
   function remCheckAlerts() {
+    if (window.DIiHApk && DIiHApk.handlesScheduled()) return; // în APK le programează telefonul
     const me = myEmail();
     if (!me) return;
     const now = new Date();
@@ -1068,6 +1076,25 @@
     setTimeout(remCheckAlerts, 5000);
     setInterval(() => { if (!document.hidden) remLoad(); }, 10 * 60000);
   }
+  // APK: reminderele mele din următoarele `days` zile, ca listă de notificări de programat pe telefon
+  window.famRemPlan = function (days) {
+    const me = myEmail(), out = [], now = Date.now();
+    if (!me) return out;
+    for (let i = 0; i < (days || 7); i++) {
+      const d = new Date(); d.setHours(0, 0, 0, 0); d.setDate(d.getDate() + i);
+      remList.forEach(r => {
+        if (!r.notifApp || !(r.destinatari || []).includes(me) || !remAzi(r, d)) return;
+        (r.ore || []).forEach(o => {
+          const [hh, mm] = o.split(':').map(Number);
+          const at = new Date(d.getFullYear(), d.getMonth(), d.getDate(), hh, mm).getTime();
+          if (at < now) return;
+          const from = r.creatDe && r.creatDe !== me ? ` (de la ${profName(r.creatDe)})` : '';
+          out.push({ id: `rem_${r.id}_${ymd(d)}_${o}`, at, cat: 'remindere', title: `⏰ ${r.titlu}${from}`, body: r.detalii || `Reminder ${o}`, link: 'remindere' });
+        });
+      });
+    }
+    return out;
+  };
   window.famRem = {
     show: remShow, nou: () => remOpenForm(null), edit: id => { const r = remList.find(x => x.id === id); if (r) remOpenForm(r); },
     save: remSave, render: remRenderList, recChange: remRecChange,

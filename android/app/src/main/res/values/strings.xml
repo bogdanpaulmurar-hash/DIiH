@@ -1,0 +1,16 @@
+<?xml version="1.0" encoding="utf-8"?>
+<resources>
+    <string name="app_name">DIiH</string>
+    <string name="w_psaltire">Citirea Psaltirii</string>
+    <string name="w_biblia360">Biblia 360</string>
+    <string name="w_scriptura">Citire Sf. Scriptură</string>
+    <string name="w_anniversaries">Aniversări</string>
+    <string name="w_pomelnic">Pomelnicul zilei</string>
+    <string name="w_comasat">Pomelnicul comasat</string>
+    <string name="w_school">Școală și activități</string>
+    <string name="w_shopping">Cumpărături</string>
+    <string name="w_notite">Notițe</string>
+    <string name="w_gandul_zilei">Gândul zilei</string>
+    <string name="w_inventory">Inventar</string>
+    <string name="w_desc">Din ecranul „Astăzi”, redimensionabil</string>
+</resources>
