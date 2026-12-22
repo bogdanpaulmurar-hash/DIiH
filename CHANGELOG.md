@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v25.2 — 2026-12-22 — APK 1.0.2: antetul nu mai intră sub bara telefonului
+
+Doar aplicația Android (`android/`, APK nou `apk/DIiH-1.0.2.apk`) și versiunea paginii (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- Pe Android 15 aplicația se desena sub bara de sus a telefonului (ora, iconițele) și antetul se suprapunea cu ea. Acum pagina începe sub bară, ca înainte.
+- Se instalează peste 1.0.1 (aceeași cheie), datele rămân.
+
 ## v25.1 — 2026-12-21 — APK 1.0.1: mai puține permisiuni (Play Protect)
 
 Doar aplicația Android (`android/`, APK nou `apk/DIiH-1.0.1.apk`) și versiunea paginii (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
