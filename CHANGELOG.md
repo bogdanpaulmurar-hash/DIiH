@@ -1,5 +1,13 @@
 # CHANGELOG — DIiH Hub
 
+## v25.1 — 2026-12-21 — APK 1.0.1: mai puține permisiuni (Play Protect)
+
+Doar aplicația Android (`android/`, APK nou `apk/DIiH-1.0.1.apk`) și versiunea paginii (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- Scoase permisiunile pe care Play Protect le consideră riscante: **instalarea de aplicații** (actualizarea APK se descarcă acum din browser și se instalează din notificarea de descărcare), **alarmele rezervate ceasurilor/calendarelor** și **cererea directă de scoatere din optimizarea bateriei**.
+- Alarmele la minut rămân: pe Android 12+ se permit o dată din Setări → Notificări → „Pe acest telefon” → „Alarme exacte” → Permite (fără ele, notificările pot întârzia câteva minute).
+- Butonul „Baterie → Setează” deschide lista Android „Optimizare baterie”: alegi DIiH → „Fără restricții”.
+- Se instalează peste 1.0.0 (aceeași cheie), datele și setările rămân.
+
 ## v25.0 — 2026-12-19 — Aplicația Android (APK)
 
 Doar frontend (`index.html`, `familie.js`, `apk.js` nou, `sw.js`) și aplicația Android nouă (`android/`). Nu necesită deploy în Apps Script.

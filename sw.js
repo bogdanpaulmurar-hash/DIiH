@@ -1,4 +1,4 @@
-const CACHE_NAME = 'diih-cache-v25.0';
+const CACHE_NAME = 'diih-cache-v25.1';
 const ASSETS = [
   './index.html',
   './familie.js',

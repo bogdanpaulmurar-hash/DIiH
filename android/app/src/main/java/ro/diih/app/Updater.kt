@@ -4,18 +4,14 @@ import android.app.Activity
 import android.content.Context
 import android.content.Intent
 import android.net.Uri
-import android.os.Build
-import android.provider.Settings
 import android.widget.Toast
 import androidx.appcompat.app.AlertDialog
-import androidx.core.content.FileProvider
-import java.io.File
 import java.net.HttpURLConnection
 import java.net.URL
 
 /**
- * Actualizarea părții native: citește apk/latest.json de pe GitHub Pages și, dacă e o versiune mai nouă, și o instalează
- * PESTE cea existentă (aceeași cheie de semnare → datele rămân, fără dezinstalare).
+ * Actualizarea părții native: citește apk/latest.json de pe GitHub Pages și, dacă e o versiune mai nouă, oferă descărcarea
+ * (din browser) și instalarea PESTE cea existentă (aceeași cheie de semnare → datele rămân, fără dezinstalare).
  * Pagina în sine se actualizează singură, fără APK nou.
  */
 object Updater {
@@ -58,35 +54,22 @@ object Updater {
             AlertDialog.Builder(a)
                 .setTitle("Versiune nouă a aplicației")
                 .setMessage("Este disponibilă aplicația Android v${store.latestVersion} (ai v${BuildConfig.VERSION_NAME}). Se instalează peste cea actuală; datele și setările rămân.")
-                .setPositiveButton("Instalează") { _, _ -> Thread { download(a, store.latestApkUrl) }.start() }
+                .setPositiveButton("Descarcă") { _, _ -> download(a, store.latestApkUrl) }
                 .setNegativeButton("Mai târziu", null)
                 .show()
         }
     }
 
+    /** Fără REQUEST_INSTALL_PACKAGES: APK-ul nou se deschide în browser, care îl descarcă;
+     *  instalarea se face din notificarea de descărcare (peste cea actuală, aceeași cheie → datele rămân). */
     private fun download(a: Activity, url: String) {
-        if (Build.VERSION.SDK_INT >= 26 && !a.packageManager.canRequestPackageInstalls()) {
-            a.runOnUiThread {
-                Toast.makeText(a, "Permite „Instalare aplicații necunoscute” pentru DIiH, apoi apasă din nou Instalează.", Toast.LENGTH_LONG).show()
-                a.startActivity(Intent(Settings.ACTION_MANAGE_UNKNOWN_APP_SOURCES, Uri.parse("package:" + a.packageName)))
+        a.runOnUiThread {
+            try {
+                Toast.makeText(a, "Se descarcă în browser. Apoi deschide fișierul și alege Instalează.", Toast.LENGTH_LONG).show()
+                a.startActivity(Intent(Intent.ACTION_VIEW, Uri.parse(url)).addFlags(Intent.FLAG_ACTIVITY_NEW_TASK))
+            } catch (e: Exception) {
+                Toast.makeText(a, "Nu am putut deschide linkul: ${e.message}", Toast.LENGTH_LONG).show()
             }
-            return
-        }
-        try {
-            a.runOnUiThread { Toast.makeText(a, "Se descarcă actualizarea…", Toast.LENGTH_SHORT).show() }
-            val f = File(a.cacheDir, "diih-update.apk")
-            var u = URL(url); var hops = 0
-            var c = u.openConnection() as HttpURLConnection
-            c.instanceFollowRedirects = true
-            while (c.responseCode in 300..399 && hops++ < 5) { u = URL(c.getHeaderField("Location")); c = u.openConnection() as HttpURLConnection }
-            c.inputStream.use { inp -> f.outputStream().use { inp.copyTo(it) } }
-            val uri = FileProvider.getUriForFile(a, "ro.diih.app.files", f)
-            a.runOnUiThread {
-                a.startActivity(Intent(Intent.ACTION_VIEW).setDataAndType(uri, "application/vnd.android.package-archive")
-                    .addFlags(Intent.FLAG_GRANT_READ_URI_PERMISSION or Intent.FLAG_ACTIVITY_NEW_TASK))
-            }
-        } catch (e: Exception) {
-            a.runOnUiThread { Toast.makeText(a, "Descărcarea a eșuat: ${e.message}", Toast.LENGTH_LONG).show() }
         }
     }
 }
