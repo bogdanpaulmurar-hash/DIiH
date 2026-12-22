@@ -6,8 +6,8 @@ plugins {
     id("org.jetbrains.kotlin.android")
 }
 
-val apkVersionName = "1.0.1"
-val apkVersionCode = 2
+val apkVersionName = "1.0.2"
+val apkVersionCode = 3
 
 android {
     namespace = "ro.diih.app"
