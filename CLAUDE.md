@@ -17,12 +17,14 @@ Aplicația familiei (PWA): Astăzi, Pomelnic, Calendar, Notițe, Cumpărături, 
   - apoi deschide doar porțiunea găsită.
 - `concordante.js` — datele modelului de citire „Cronologic-paralel cu concordanțe” (poziții, referințe, sursă, nivel); id-urile referințelor nu se reordonează
 - `familie.js` (remindere/familie, Ecran pornit), `adservio-marcaj.js`, `sw.js` (service worker), `manifest*.json`, `icons/`
+- `stil.css` — GENERAT din clasele Tailwind folosite în pagină + `tools/css/tema.css`. **După orice clasă nouă în HTML/JS rulează `bash tools/css/construieste.sh`** (altfel clasa nu are efect); `… verifica` spune dacă e la zi. Fonturile sunt în `fonts/`. Nu se mai folosește CDN-ul Tailwind
 - `apk.js` — puntea cu aplicația Android (activă doar dacă există `window.DIiHAndroid`): plan de notificări, conținut widgeturi, acțiuni din widgeturi rulate prin funcțiile paginii
 - `android/` — aplicația Android (Kotlin, WebView pe pagina live). Versiunea APK (`versionName` în `android/app/build.gradle.kts`) se schimbă DOAR la modificări native; build local cu SDK, semnat cu cheia din fișierele private ale proiectului (nu din repo), publicat în `apk/` (APK + `apk/latest.json`, citit de aplicație pentru actualizare)
 - Backend Apps Script, copiat din script.google.com: `_API.gs…txt` (`doGet`/`doPost`, rutare), `_Familie.gs…txt`, `_Adservio.gs…txt`, `_Cod.gs…txt`, `_Psaltire.gs…txt`
 
 ## Versiune și livrare
 - La fiecare schimbare: `APP_VERSION` din `index.html` + `CACHE_NAME` din `sw.js` (aceeași versiune) + intrare nouă în `CHANGELOG.md`.
+- `sw.js` servește aplicația din cache și verifică serverul în spate; un fișier nou al aplicației se adaugă în `ASSETS` (sw.js) și în `APP_SHELL_FILES` (index.html). Sincronizările redesenează doar ce s-a schimbat (`ch.*` în `fetchDataFromSheet`/`fetchLiveData`): o listă nouă trebuie să aibă steagul ei.
 - În CHANGELOG scrie mereu dacă e „doar frontend” sau dacă trebuie **deploy în Apps Script** (și ce fișier `.gs` s-a schimbat).
 - Modificările de backend se fac în fișierele `_*.gs…txt`; utilizatorul le copiază în Apps Script și face deploy (adesea de pe telefon), deci spune-i exact ce fișier și ce funcție.
 - Verificarea se face pe telefon: Samsung (Android), iPhone XR, iPhone 13 Pro Max.
