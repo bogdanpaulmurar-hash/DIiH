@@ -1,5 +1,18 @@
 # CHANGELOG — DIiH Hub
 
+## v25.4 — 2026-12-26 — Aspect unitar
+
+Doar frontend (`index.html`, `familie.js`, `rugaciuni.js`, `stil.css`, `sw.js`). Nu necesită deploy în Apps Script.
+- **Butoane pe trei roluri**, la fel în toată aplicația: verde = acțiunea principală (salvează, adaugă), neutru = acțiuni secundare, roșu = ștergere sau deconectare. Albastru deschis = ce e selectat acum.
+- **Antet mai scund:** data pe un singur rând, clopoțel desenat, iar punctul „online” stă pe butonul de sincronizare.
+- **Bara de jos:** modulul deschis are iconița evidențiată.
+- **„Mai multe”:** dale mai mari, dala deschisă e marcată, iar apăsarea duce direct la conținut, fără derulare.
+- **Școală:** lună cu săgeți ◀ ▶ și sumar aerisit. Scos butonul „Importă din Sheet”: făcea exact ce face butonul de sincronizare din antet.
+- Titlurile nu mai sunt cu MAJUSCULE; selectoarele de dată și listele au varianta închisă; textele nu mai intră sub butoane.
+- Butonul „Ecran pornit” e mai mic și nu mai acoperă ferestrele deschise; când e pornit păstrează inelul colorat.
+- **Reparat:** Centrul de notificări și Reminderele aveau fundal transparent și se vedea ecranul din spate.
+- **Curățenie:** șters `swinima.js` (service worker vechi, nefolosit) și două funcții nefolosite.
+
 ## v25.3 — 2026-12-27 — Aplicația pornește și răspunde mult mai repede
 
 Frontend (`index.html`, `stil.css` nou, `fonts/` nou, `sw.js`) și backend (`_API.gs`). **Deploy recomandat, nu obligatoriu** (`_API.gs`, 25.3): fără el totul merge, dar notele Anania (~8 MB) se descarcă în continuare la sincronizarea completă.

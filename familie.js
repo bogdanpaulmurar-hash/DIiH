@@ -486,7 +486,7 @@
       bell.id = 'famBellBtn';
       bell.title = 'Notificări';
       bell.className = 'relative p-2 rounded-xl bg-cardbg border border-bordercol text-slate-300 active:scale-95 transition';
-      bell.innerHTML = '<span class="text-base leading-none">🔔</span><span id="famBellCount" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border border-darkbg">0</span>';
+      bell.innerHTML = '<svg class="w-5 h-5" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M18 9a6 6 0 10-12 0c0 6-2.5 7.5-2.5 7.5h17S18 15 18 9zM10 20a2.2 2.2 0 004 0"/></svg><span id="famBellCount" class="hidden absolute -top-1.5 -right-1.5 min-w-[18px] h-[18px] px-1 rounded-full bg-red-500 text-white text-[10px] font-bold flex items-center justify-center border border-darkbg">0</span>';
       bell.onclick = famOpenCenter;
       sync.parentNode.insertBefore(bell, sync);
     }
@@ -515,7 +515,7 @@
           </div>
           <div id="famEvDest" class="flex flex-wrap gap-1.5"></div>
           <input id="famEvDesc" type="text" placeholder="Detalii (opțional)" class="w-full bg-darkbg border border-bordercol rounded-lg p-2 text-white">
-          <button id="famEvSend" onclick="famNotif.sendEv()" class="w-full py-2 rounded-xl bg-rose-700 text-white font-bold">📅 Trimite în calendar</button>
+          <button id="famEvSend" onclick="famNotif.sendEv()" class="b-pri w-full py-2 rounded-xl bg-rose-700 text-white font-bold">📅 Trimite în calendar</button>
           <p class="text-[9px] text-slate-500 leading-snug">Apare în Google Calendar al fiecăruia (Samsung Calendar, iPhone cu contul Google adăugat la Calendar, Outlook/Calendar pe Windows). Fiecare îl poate ignora.</p>
         </div>
         <div id="famNotifList" class="flex-1 overflow-y-auto px-4 py-3 space-y-2"></div>
@@ -675,7 +675,7 @@
     const scurt = doxMode() === 'scurt';
     const rosu = legal || cruce;
     card.className = 'rounded-2xl p-3.5 shadow-lg space-y-2 ' + (legal
-      ? 'bg-gradient-to-br from-red-950 to-[#2a0d12] border-4 border-red-500 shadow-red-900/50'
+      ? 'bg-gradient-to-br from-red-950 to-[#2a0d12] border-2 border-red-500/80'
       : (cruce ? 'bg-gradient-to-br from-cardbg to-[#2a1218] border-2 border-red-700/80' : 'bg-cardbg border border-amber-800/60'));
     const curat = s => s.replace(/^\s*[✝†]\)?\s*/, '');
     const antet = okData && d.antet ? d.antet.join(' • ') : azi.toLocaleDateString('ro-RO', { day: 'numeric', month: 'long' });
@@ -941,7 +941,7 @@
   function remOreRender(ore) {
     const box = document.getElementById('remOre');
     box.innerHTML = ore.map((o, i) => `<div class="flex items-center gap-1"><input type="time" value="${o}" class="remOra bg-darkbg border border-bordercol rounded-lg p-1.5 text-white text-xs">${ore.length > 1 ? `<button onclick="famRem.oraDel(${i})" class="text-slate-400 px-1">✕</button>` : ''}</div>`).join('')
-      + (ore.length < 6 ? '<button onclick="famRem.oraAdd()" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px]">➕ încă o oră</button>' : '');
+      + (ore.length < 6 ? '<button onclick="famRem.oraAdd()" class="px-2 py-1 rounded-lg bg-slate-800 border border-slate-600 text-[11px]">+ încă o oră</button>' : '');
   }
   function remOreCurente() { return Array.from(document.querySelectorAll('#remOre .remOra')).map(x => x.value).filter(Boolean); }
   function remRecChange() {
@@ -953,7 +953,7 @@
     remEditId = r ? r.id : null;
     const f = document.getElementById('remForm');
     f.classList.remove('hidden');
-    document.getElementById('remFormTitle').textContent = r ? '✏️ Editează reminderul' : '➕ Reminder nou';
+    document.getElementById('remFormTitle').textContent = r ? '✏️ Editează reminderul' : '+ Reminder nou';
     document.getElementById('remTitlu').value = r ? r.titlu : '';
     document.getElementById('remDetalii').value = r ? (r.detalii || '') : '';
     document.getElementById('remRec').value = r ? r.recurenta : 'daily';
@@ -1017,7 +1017,7 @@
         <div class="flex items-center justify-between px-4 py-3 border-b border-bordercol">
           <div><h2 class="text-base font-bold text-white">⏰ Remindere</h2><p id="remSummary" class="text-[10px] text-slate-400"></p></div>
           <div class="flex items-center gap-1.5">
-            <button onclick="famRem.nou()" class="px-2.5 py-1.5 rounded-xl bg-violet-800 border border-violet-600 text-white text-[11px] font-bold">➕ Nou</button>
+            <button onclick="famRem.nou()" class="b-pri px-2.5 py-1.5 rounded-xl bg-violet-800 border border-violet-600 text-white text-[11px] font-bold">+ Nou</button>
             <button onclick="document.getElementById('famRemCenter').classList.add('hidden')" class="px-2.5 py-1.5 rounded-xl bg-cardbg border border-bordercol text-slate-300 text-[11px] font-bold">✕</button>
           </div>
         </div>
@@ -1049,7 +1049,7 @@
             </div>
             <div class="flex gap-2">
               <button onclick="document.getElementById('remForm').classList.add('hidden')" class="px-3 py-2 rounded-xl bg-slate-800 border border-slate-600 font-bold">Renunță</button>
-              <button id="remSaveBtn" onclick="famRem.save()" class="flex-1 py-2 rounded-xl bg-violet-700 text-white font-bold">💾 Salvează și trimite</button>
+              <button id="remSaveBtn" onclick="famRem.save()" class="b-pri flex-1 py-2 rounded-xl bg-violet-700 text-white font-bold">💾 Salvează și trimite</button>
             </div>
           </div>
           <div class="px-4 py-2 flex flex-wrap items-center gap-2 border-b border-bordercol">
@@ -1068,7 +1068,7 @@
     </div>`);
     // Intrări: în centrul de notificări și sus în tabul Notițe
     const evBtn = document.querySelector('#famNotifCenter button[onclick="famNotif.toggleEv()"]');
-    if (evBtn) evBtn.insertAdjacentHTML('beforebegin', '<button onclick="famRem.show()" class="ml-auto px-2.5 py-1 rounded-lg bg-violet-900/70 border border-violet-700 text-violet-100 text-[11px] font-bold">⏰ Remindere</button>'), evBtn.classList.remove('ml-auto');
+    if (evBtn) evBtn.insertAdjacentHTML('beforebegin', '<button onclick="famRem.show()" class="b-sec ml-auto px-2.5 py-1 rounded-lg bg-violet-900/70 border border-violet-700 text-violet-100 text-[11px] font-bold">⏰ Remindere</button>'), evBtn.classList.remove('ml-auto');
     const notite = document.getElementById('tab-notite');
     if (notite) notite.insertAdjacentHTML('afterbegin', '<button onclick="famRem.show()" class="w-full p-3 rounded-2xl bg-gradient-to-r from-violet-950 to-cardbg border border-violet-700/70 text-left flex items-center justify-between"><span class="text-xs font-bold text-violet-200">⏰ Remindere programate <span class="text-violet-400 font-normal">— recurente, pe zile, de mai multe ori pe zi, pentru familie</span></span><span class="text-violet-300">›</span></button>');
     remLoad();

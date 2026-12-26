@@ -1,0 +1,99 @@
+/* ====== v26: TEMA — un singur sistem de culori, butoane și spațiere (se încarcă ultima) ======
+   Roluri: .b-pri = acțiunea principală (verde), .b-sec = acțiune secundară (neutră), .b-per = ștergere/pericol.
+   Cyan = ce e selectat acum. Restul culorilor rămân doar pentru stări (viu, adormit, atenție, achitat). */
+:root {
+  --t-bg: #0b1020; --t-card: #141b2c; --t-sus: #1c2539; --t-lin: #263149; --t-lin2: #33415f;
+  --t-txt: #eef2f9; --t-txt2: #a3aec3; --t-acc: #5cc8e0; --t-pri: #0f8a68; --t-pri2: #12a07a;
+}
+html { -webkit-text-size-adjust: 100%; }
+button, a, select, input, label { touch-action: manipulation; }
+
+/* Carduri */
+.app-main .bg-cardbg.rounded-2xl { background-color: var(--t-card); border-color: var(--t-lin) !important; box-shadow: 0 1px 0 rgba(255,255,255,.035) inset, 0 6px 18px -12px rgba(0,0,0,.7) !important; }
+
+/* Butoane pe roluri */
+.b-pri { background: var(--t-pri) !important; border: 1px solid transparent !important; color: #fff !important; font-weight: 600 !important; }
+.b-sec { background: var(--t-sus) !important; border: 1px solid var(--t-lin2) !important; color: #dbe3f0 !important; font-weight: 600 !important; }
+.b-per { background: rgba(190,40,70,.14) !important; border: 1px solid rgba(225,75,105,.42) !important; color: #ffb3c1 !important; font-weight: 600 !important; }
+@media (hover: hover) {
+  .b-pri:hover { background: var(--t-pri2) !important; }
+  .b-sec:hover { background: #25304a !important; border-color: #43537a !important; }
+  .b-per:hover { background: rgba(190,40,70,.26) !important; }
+}
+.app-main button.bg-emerald-700, .app-main button.bg-emerald-600 { background: var(--t-pri); }
+/* Selectat acum: aceeași culoare peste tot */
+button.bg-cyan-900.text-cyan-200:not(.b-sec), button.bg-cyan-900\/60.text-cyan-200:not(.b-sec) { background: rgba(92,200,224,.17) !important; color: #a5e6f5 !important; border-color: rgba(92,200,224,.45) !important; }
+.app-main button:not(.rounded-full) { border-radius: 11px; }
+button:focus-visible, a:focus-visible { outline: 2px solid var(--t-acc); outline-offset: 2px; }
+button:active:not(:disabled) { transform: scale(.97); }
+button:disabled { opacity: .55; }
+
+/* Antet: titlu și dată pe câte un rând, stare online lipită de sincronizare */
+.app-header { padding-top: calc(env(safe-area-inset-top, 0px) + .5rem); padding-bottom: .5rem; }
+#headerAppTitle, #todayDateLabel { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+.app-header > div > div:first-child > div { min-width: 0; }
+
+/* Bara de jos: pastilă pe iconița activă */
+.app-nav { padding: 6px 0 calc(6px + env(safe-area-inset-bottom, 0px)); }
+#bottomNavBar > button { min-width: 0; transition: color .15s; }
+#bottomNavBar > button > span { white-space: nowrap; }
+@media (max-width: 899px) {
+  #bottomNavBar > button > .nav-ic { box-sizing: content-box; padding: 3px 14px; border-radius: 999px; transition: background-color .18s; }
+  #bottomNavBar > button.text-cyan-400 > .nav-ic { background: rgba(92,200,224,.17); }
+  #bottomNavBar > button > * + * { margin-top: 2px !important; }
+}
+
+/* „Mai multe”: dale egale, etichete lizibile */
+.more-menu-grid > button { background: var(--t-sus) !important; border-color: transparent !important; color: #dbe3f0 !important; min-height: 78px; justify-content: center; border-radius: 14px !important; }
+.more-menu-grid > button > span { font-size: 12px !important; font-weight: 600; line-height: 1.2; }
+.more-group > p { letter-spacing: .04em !important; font-size: 12px !important; color: var(--t-txt2) !important; }
+
+/* Schimbarea tabului: apariție scurtă */
+@keyframes tabIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
+.tab-content:not(.hidden), .subtab-content:not(.hidden) { animation: tabIn .18s ease-out; }
+@media (prefers-reduced-motion: reduce) { *, *::before, *::after { animation-duration: .01ms !important; transition-duration: .01ms !important; } }
+
+/* Insigne: fond discret, fără margine */
+.app-main .rounded-full.border:not(button):not(img):not(a) { border-color: transparent; font-weight: 600; }
+
+/* Butoanele plutitoare: mai mici și discrete, ca să nu acopere conținutul */
+#awakeBtn { width: 42px; height: 42px; font-size: 17px; background: var(--t-sus); border: 1px solid var(--t-lin2); }
+#awakeBtn:not(.ring-4) { box-shadow: 0 6px 16px -6px rgba(0,0,0,.8); } /* .ring-4 = pornit: rămâne inelul colorat */
+body { padding-bottom: calc(8.5rem + env(safe-area-inset-bottom, 0px)); }
+@media (min-width: 900px) { body { padding-bottom: 2.5rem; } }
+
+/* Selectoare de dată, liste și bife în varianta închisă a sistemului */
+:root { color-scheme: dark; }
+input[type="checkbox"], input[type="radio"] { accent-color: var(--t-acc); }
+
+/* Titluri: litere normale peste tot (nu MAJUSCULE) */
+:is(.app-main, .fixed) .uppercase:not(input) { text-transform: none; letter-spacing: 0; }
+.more-group > p.uppercase { text-transform: uppercase; }
+
+/* Starea online: punct pe butonul de sincronizare */
+#onlineIndicator { position: absolute; top: -2px; right: -2px; box-shadow: 0 0 0 2px var(--t-bg); }
+@media (max-width: 899px) { #headerUserIcon { display: none; } }
+
+/* „Mai multe”: grupele cu cel mult 2 butoane stau câte două pe rând */
+@media (max-width: 899px) {
+  .more-menu-groups { display: grid; grid-template-columns: 1fr 1fr; gap: 16px 8px; }
+  .more-menu-groups > .more-group { margin: 0 !important; grid-column: 1 / -1; }
+  .more-menu-groups > .more-group:not(:has(button:not(.hidden) ~ button:not(.hidden) ~ button:not(.hidden))) { grid-column: auto; }
+  .more-menu-groups > .more-group:not(:has(button:not(.hidden) ~ button:not(.hidden) ~ button:not(.hidden))) .more-menu-grid { grid-template-columns: repeat(2, minmax(0, 1fr)) !important; }
+}
+.more-menu-grid > button.is-active { background: rgba(92,200,224,.17) !important; border-color: rgba(92,200,224,.45) !important; }
+
+/* Ferestre: urcă scurt de jos; butonul „Ecran pornit” nu mai stă peste ele */
+@keyframes sheetIn { from { opacity: 0; transform: translateY(18px); } to { opacity: 1; transform: none; } }
+.fixed.inset-0:not(.hidden) > div:first-child { animation: sheetIn .2s ease-out; }
+.fixed.inset-0 { overscroll-behavior: contain; }
+body:has(.fixed.inset-0[id]:not(.hidden)) #awakeFab { display: none; }
+
+/* Rândurile de alegeri scurte: nu se rup pe verticală */
+button[id^="btnCenter"], button[id^="btnView"], button[id^="sumBtn"] { white-space: nowrap; min-height: 32px; padding: 5px 11px; }
+
+/* Texte care intrau sub butonul din dreapta lor: se rup pe rândul următor */
+.app-main .flex.justify-between > div:first-child:not(.shrink-0) { min-width: 0; }
+.app-main .flex.justify-between > :is(span.rounded-full, button):last-child { flex-shrink: 0; }
+.app-main select { min-width: 0; max-width: 100%; }
+#ownerWidget_psaltire .rounded-full { font-size: 12px !important; }

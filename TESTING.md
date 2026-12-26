@@ -2,6 +2,14 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v25.4 — Aspect
+1. Treci prin toate modulele: antetul are data pe un rând; tabul deschis e evidențiat în bara de jos.
+2. Mai multe → apasă pe Inventar, Setări, Info → pagina coboară la conținut și dala rămâne marcată.
+3. Notificări (clopoțel) și Remindere → fundal opac.
+4. ☀️ Ecran pornit → pornește-l → inel colorat pe buton; deschide o fereastră (ex. o persoană) → butonul nu mai e deasupra.
+5. Școală → ◀ ▶ schimbă luna; butonul de sincronizare din antet aduce activitățile.
+6. Pe calculator: meniul lateral și coloanele arată ca înainte.
+
 ## v25.3 — Viteză
 1. Deschide aplicația de două ori → a doua oară apare imediat. Pornește modul avion și deschide-o → apare, cu ultimele date.
 2. Pomelnic → derulează până jos → apar toate persoanele. Caută un nume → lista se filtrează; ✕ golește căutarea.
