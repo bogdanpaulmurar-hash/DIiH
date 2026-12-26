@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v25.5 — 2026-12-26 — Ziua nouă apare singură
+
+Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.
+- **Reparat:** dacă aplicația rămânea deschisă peste noapte, data din antet și catisma rămâneau pe ziua de ieri până la repornire, iar de la v25.3 și pomelnicul zilei sau versetul puteau rămâne în urmă. Acum, la revenirea în aplicație, trec toate la ziua curentă, împreună cu școala și sfinții zilei.
+- Salutul din Astăzi se potrivește cu ora la fiecare revenire în aplicație.
+
 ## v25.4 — 2026-12-26 — Aspect unitar
 
 Doar frontend (`index.html`, `familie.js`, `rugaciuni.js`, `stil.css`, `sw.js`). Nu necesită deploy în Apps Script.
@@ -13,7 +19,7 @@ Doar frontend (`index.html`, `familie.js`, `rugaciuni.js`, `stil.css`, `sw.js`).
 - **Reparat:** Centrul de notificări și Reminderele aveau fundal transparent și se vedea ecranul din spate.
 - **Curățenie:** șters `swinima.js` (service worker vechi, nefolosit) și două funcții nefolosite.
 
-## v25.3 — 2026-12-27 — Aplicația pornește și răspunde mult mai repede
+## v25.3 — 2026-12-26 — Aplicația pornește și răspunde mult mai repede
 
 Frontend (`index.html`, `stil.css` nou, `fonts/` nou, `sw.js`) și backend (`_API.gs`). **Deploy recomandat, nu obligatoriu** (`_API.gs`, 25.3): fără el totul merge, dar notele Anania (~8 MB) se descarcă în continuare la sincronizarea completă.
 - **Pornire:** aplicația se deschide din copia de pe telefon, și cu semnal slab sau fără internet. Verificarea versiunii se face în spate; dacă tocmai ai deschis-o și există una nouă, o aduce singură.

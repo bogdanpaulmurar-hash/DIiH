@@ -2,6 +2,9 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v25.5 — Ziua nouă
+1. Lasă aplicația deschisă seara, fără să o închizi. Dimineața revino în ea: data, catisma, pomelnicul zilei și sfinții sunt ale zilei curente.
+
 ## v25.4 — Aspect
 1. Treci prin toate modulele: antetul are data pe un rând; tabul deschis e evidențiat în bara de jos.
 2. Mai multe → apasă pe Inventar, Setări, Info → pagina coboară la conținut și dala rămâne marcată.
