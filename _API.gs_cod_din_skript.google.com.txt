@@ -1,5 +1,5 @@
 /**
- * BACKEND API DEFINITIV PENTRU DIiH HUB v24.62
+ * BACKEND API DEFINITIV PENTRU DIiH HUB v25.3
  * Autor: Bogdan Murar
  * Păstrează compatibilitatea 100% cu structura existentă a taburilor din Google Sheets
  * NOTĂ: Acest fișier .txt este doar INFORMATIV - reflectă codul care trebuie copiat manual
@@ -7,7 +7,7 @@
  * direct la Apps Script din acest mediu.
  */
 
-const BACKEND_VERSION = "24.62";
+const BACKEND_VERSION = "25.3";
 const SPREADSHEET_ID = "107cZOxLdMMTuOsytriNmZt_d3FM0Nwz1z2ykzpnCcfY";
 
 function getSpreadsheet() {
@@ -960,6 +960,9 @@ function doGet(e) {
     return returnResponse(e, liveOut);
   }
 
+  // v25.3: aplicația poate cere să nu primească listele mari pe care le are deja (&omit=noteAnania,bibliaBVA);
+  // foile lor nu se mai citesc, deci răspunsul vine mult mai repede. Fără parametru, totul e ca înainte.
+  const omit = (e.parameter.omit || "").split(",").filter(k => k === "noteAnania" || k === "bibliaBVA");
   const notesList = getGanduriData(ss);
   const responseData = {
     backendVersion: BACKEND_VERSION,
@@ -971,8 +974,9 @@ function doGet(e) {
     notite: notesList,
     gandulZilei: getGandulZileiData(ss),
     modelCitire: getModelCitireData(ss),
-    noteAnania: getNoteAnaniaData(ss),
-    bibliaBVA: getBiblia360Data(ss),
+    omitted: omit,
+    noteAnania: omit.indexOf("noteAnania") === -1 ? getNoteAnaniaData(ss) : null,
+    bibliaBVA: omit.indexOf("bibliaBVA") === -1 ? getBiblia360Data(ss) : null,
     schoolActivities: getSchoolActivitiesData(ss),
     schoolTeme: getSchoolTemeData(ss),
     schoolSabloane: getScoalaSabloaneData(ss),

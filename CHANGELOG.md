@@ -1,5 +1,16 @@
 # CHANGELOG — DIiH Hub
 
+## v25.3 — 2026-12-27 — Aplicația pornește și răspunde mult mai repede
+
+Frontend (`index.html`, `stil.css` nou, `fonts/` nou, `sw.js`) și backend (`_API.gs`). **Deploy recomandat, nu obligatoriu** (`_API.gs`, 25.3): fără el totul merge, dar notele Anania (~8 MB) se descarcă în continuare la sincronizarea completă.
+- **Pornire:** aplicația se deschide din copia de pe telefon, și cu semnal slab sau fără internet. Verificarea versiunii se face în spate; dacă tocmai ai deschis-o și există una nouă, o aduce singură.
+- **Stilurile** nu se mai calculează în telefon la fiecare pornire: vin gata făcute, din `stil.css`. Fontul e în aplicație, nu se mai cere de la Google.
+- **Pomelnic:** lista mare se încarcă pe măsură ce derulezi, iar căutarea nu mai blochează tastatura.
+- **Sincronizare:** ecranul nu se mai redesenează la fiecare 20 de secunde dacă nu s-a schimbat nimic. La revenirea în aplicație datele se împrospătează imediat. Telefonul lăsat pe masă întreabă serverul o dată pe minut.
+- Notele Anania și Biblia 360 se descarcă o dată la 12 ore sau cu butonul de sincronizare (după deploy). Fără deploy, sincronizarea completă se face la ~9 minute în loc de 3.
+- `LOG_Sistem`: sincronizările reușite se notează cel mult o dată la 30 de minute; erorile, mereu.
+- **Reparate:** butonul ✕ din căutarea Pomelnicului și butonul „Email” de la Notițe nu făceau nimic.
+
 ## v25.2 — 2026-12-22 — APK 1.0.2: antetul nu mai intră sub bara telefonului
 
 Doar aplicația Android (`android/`, APK nou `apk/DIiH-1.0.2.apk`) și versiunea paginii (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

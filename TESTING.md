@@ -2,6 +2,14 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v25.3 — Viteză
+1. Deschide aplicația de două ori → a doua oară apare imediat. Pornește modul avion și deschide-o → apare, cu ultimele date.
+2. Pomelnic → derulează până jos → apar toate persoanele. Caută un nume → lista se filtrează; ✕ golește căutarea.
+3. Alt telefon adaugă un produs → apare la tine în cel mult 20 de secunde (1 minut dacă nu ai atins ecranul).
+4. Notițe → scrie ceva → Email → se deschide aplicația de e-mail cu textul.
+5. După deploy `_API.gs` 25.3: Setări → versiuni arată backend v25.3; Nota Zilei și căutarea în Note Biblia merg ca înainte.
+6. Profil fără admin: aceleași module vizibile ca înainte.
+
 ## v25.0 — Aplicația Android (APK)
 Pe Samsung. Instalează APK-ul de la …/DIiH/apk/DIiH-1.0.0.apk.
 1. Prima pornire: permite notificările; la baterie alege „Fără restricții”. Conectează-te cu Google (sau cu codul de asociere din Admin → Profile) → apar datele ca în PWA.

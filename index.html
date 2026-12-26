@@ -12,24 +12,8 @@
   <meta name="apple-mobile-web-app-capable" content="yes">
   <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
 
-  <link rel="preconnect" href="https://fonts.googleapis.com">
-  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
-  <script src="https://cdn.tailwindcss.com"></script>
-  <script>
-    tailwind.config = {
-      darkMode: 'class',
-      theme: {
-        extend: {
-          colors: {
-            darkbg: '#0b1020',
-            cardbg: '#151c2e',
-            bordercol: '#243049'
-          }
-        }
-      }
-    }
-  </script>
+  <!-- v25.3: fontul și clasele de stil vin din fișierele proprii (stil.css, fonts/), gata compilate; vezi tools/css/construieste.sh -->
+  <link rel="preload" href="./fonts/inter-latin.woff2" as="font" type="font/woff2" crossorigin>
   <style>
     * { -webkit-tap-highlight-color: transparent; }
     ::-webkit-scrollbar { width: 4px; }
@@ -189,7 +173,7 @@
     label:has(> input[id^="navOpt_"]) > span { font-size: 14px !important; }
     label:has(> input[id^="navOpt_"]) > input { width: 18px; height: 18px; flex-shrink: 0; }
 </style>
-  <script src="https://accounts.google.com/gsi/client" async defer onload="if (window.renderGoogleButtons) renderGoogleButtons()"></script>
+  <link rel="stylesheet" href="./stil.css?v=25.3">
 </head>
 <body class="bg-darkbg text-slate-100 font-sans pb-28 antialiased selection:bg-cyan-800" onclick="closeContextMenu()">
 
@@ -348,7 +332,7 @@
   </div>
 
   <!-- HEADER -->
-  <header class="app-header sticky top-0 z-40 bg-darkbg/95 backdrop-blur-md border-b border-bordercol px-4 py-3">
+  <header class="app-header sticky top-0 z-40 bg-darkbg border-b border-bordercol px-4 py-3">
     <div class="flex items-center justify-between max-w-lg mx-auto">
       <div class="flex items-center space-x-2">
         <span id="headerAppLogo" class="text-xl">🧭</span>
@@ -748,7 +732,7 @@
         <span class="absolute inset-y-0 left-0 flex items-center pl-3 pointer-events-none text-slate-400">
           <svg class="w-4 h-4" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M21 21l-6-6m2-5a7 7 0 11-14 0 7 7 0 0114 0z"></path></svg>
         </span>
-        <input type="text" id="searchInput" oninput="handleSearch()" placeholder="Caută în tot Pomelnicul, rude, cler..." class="w-full bg-cardbg border border-bordercol rounded-xl pl-9 pr-8 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition">
+        <input type="text" id="searchInput" oninput="handleSearchTyping()" placeholder="Caută în tot Pomelnicul, rude, cler..." class="w-full bg-cardbg border border-bordercol rounded-xl pl-9 pr-8 py-2 text-sm text-white placeholder-slate-400 focus:outline-none focus:border-cyan-500 transition">
         <button id="clearSearchBtn" onclick="clearSearch()" class="hidden absolute inset-y-0 right-0 pr-3 flex items-center text-slate-400 hover:text-white">✕</button>
       </div>
 
@@ -2106,7 +2090,7 @@
   </main>
 
   <!-- BARA DE NAVIGARE INFERIOARĂ -->
-  <nav class="app-nav fixed bottom-0 inset-x-0 bg-darkbg/95 backdrop-blur-md border-t border-bordercol z-40 py-2">
+  <nav class="app-nav fixed bottom-0 inset-x-0 bg-darkbg border-t border-bordercol z-40 py-2">
     <div id="bottomNavBar" class="max-w-lg mx-auto grid grid-cols-6 text-center text-[9px] font-medium text-slate-400">
       <button onclick="switchTab('today')" id="nav-today" class="flex flex-col items-center space-y-1 text-cyan-400 font-bold">
         <svg class="nav-ic" width="24" height="24" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M5.6 18.4L7 17M17 7l1.4-1.4M12 8a4 4 0 100 8 4 4 0 000-8z"></path></svg>
@@ -2846,7 +2830,7 @@
         }
       };
     })();
-    const APP_VERSION = "v25.2";
+    const APP_VERSION = "v25.3";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -3281,8 +3265,23 @@
     }
 
     let googleIdInitialized = false;
+    // v25.3: scriptul Google de conectare se încarcă doar când e un buton de conectare pe ecran, nu la fiecare pornire
+    let gsiRequested = false;
+    function loadGoogleSignIn() {
+      if (gsiRequested) return;
+      gsiRequested = true;
+      const sc = document.createElement('script');
+      sc.src = 'https://accounts.google.com/gsi/client';
+      sc.async = true;
+      sc.onload = () => { if (window.renderGoogleButtons) renderGoogleButtons(); };
+      sc.onerror = () => { gsiRequested = false; sc.remove(); };
+      document.head.appendChild(sc);
+    }
     function renderGoogleButtons() {
-      if (!window.google || !google.accounts || !google.accounts.id) return;
+      if (!window.google || !google.accounts || !google.accounts.id) {
+        if (document.querySelector('.google-signin-slot:not([data-rendered])')) loadGoogleSignIn();
+        return;
+      }
       if (!googleIdInitialized) {
         google.accounts.id.initialize({ client_id: GOOGLE_CLIENT_ID, callback: onGoogleCredential, auto_select: false, cancel_on_tap_outside: true, ux_mode: 'popup' });
         googleIdInitialized = true;
@@ -3401,7 +3400,7 @@
     // să nu rămână vizibile datele contului anterior (se reîncarcă la sincronizare, după drepturile contului nou)
     const AUTH_DATA_CACHE_KEYS = ['diih_people', 'diih_shopping', 'diih_known_shopping_keys', 'diih_ganduri', 'diih_school_activities', 'diih_school_teme', 'diih_adservio',
       'diih_psaltire_grup', 'diih_note_anania', 'diih_biblia360', 'diih_gandul_zilei', 'diih_model_citire', 'diih_inventar',
-      'diih_notifications_multi', 'diih_notifs_triggered_today', 'diih_note_profiles', 'diih_scriptura_state'];
+      'diih_notifications_multi', 'diih_notifs_triggered_today', 'diih_note_profiles', 'diih_scriptura_state', 'diih_big_sync_at'];
     function clearAuthDataCache() {
       AUTH_DATA_CACHE_KEYS.forEach(k => { try { localStorage.removeItem(k); } catch (e) {} });
     }
@@ -4515,16 +4514,19 @@
 
       // Sincronizare rapidă/ușoară (fără Pomelnic & Biblia) la fiecare 20 secunde
       setInterval(() => {
-        if (navigator.onLine && !document.hidden) {
-          fetchLiveData(false);
-        }
+        if (!navigator.onLine || document.hidden) return;
+        // v25.3: nefolosită de 2 minute (telefon lăsat pe masă) = o dată pe minut; la prima atingere revine la 20 s
+        const idle = Date.now() - lastUserActionAt > 2 * 60 * 1000;
+        if (idle && Date.now() - lastLiveSyncAt < 55000) return;
+        fetchLiveData(false);
       }, 20000);
 
       // Sincronizare completă (inclusiv Pomelnic 990 rânduri) la fiecare 3 minute
       setInterval(() => {
-        if (navigator.onLine && !document.hidden) {
-          fetchDataFromSheet(false);
-        }
+        if (!navigator.onLine || document.hidden) return;
+        // Serverul mai vechi trimite de fiecare dată și notele Anania (~8 MB): cu el, o dată la ~9 minute
+        if (!serverCanOmit && allNoteAnania.length && Date.now() - lastFullSyncAt < 8.5 * 60 * 1000) return;
+        fetchDataFromSheet(false);
       }, 180000);
 
       // Verificator recurent pentru notificări programate (la fiecare 45 secunde)
@@ -4535,7 +4537,12 @@
 
       // Trezire imediată notificări pe mobil când utilizatorul deblochează ecranul sau schimbă tabul
       document.addEventListener('visibilitychange', () => {
-        if (document.visibilityState === 'visible') checkForAppUpdate(false);
+        if (document.visibilityState === 'visible') {
+          checkForAppUpdate(false);
+          // La revenirea în aplicație datele se împrospătează imediat, nu la următorul interval
+          lastUserActionAt = Date.now();
+          if (navigator.onLine && Date.now() - lastLiveSyncAt > 15000) fetchLiveData(false);
+        }
         if (!document.hidden) checkAndTriggerScheduledNotifications();
       });
       window.addEventListener('pageshow', () => {
@@ -4607,7 +4614,10 @@
         icons: icons
       };
       try {
-        const blob = new Blob([JSON.stringify(manifest)], { type: 'application/json' });
+        const manifestStr = JSON.stringify(manifest);
+        if (applyDynamicManifest._last === manifestStr) return; // neschimbat: nu se mai recreează la fiecare sincronizare
+        applyDynamicManifest._last = manifestStr;
+        const blob = new Blob([manifestStr], { type: 'application/json' });
         if (mLink.dataset.blobUrl) URL.revokeObjectURL(mLink.dataset.blobUrl);
         const url = URL.createObjectURL(blob);
         mLink.href = url;
@@ -4758,7 +4768,7 @@
     }
 
     // Fișierele aplicației, reîncărcate direct de pe server (ocolind cache-ul HTTP al browserului, 10 min pe GitHub Pages)
-    const APP_SHELL_FILES = ['./', './index.html', './familie.js', './rugaciuni-texte.js', './rugaciuni.js', './autoscroll.js', './concordante.js', './sw.js', './manifest.json', './adservio-marcaj.js'];
+    const APP_SHELL_FILES = ['./', './index.html', './stil.css', './fonts/inter-latin.woff2', './fonts/inter-ro.woff2', './apk.js', './familie.js', './rugaciuni-texte.js', './rugaciuni.js', './autoscroll.js', './concordante.js', './sw.js', './manifest.json', './adservio-marcaj.js'];
 
     // Curăță cache-ul aplicației și aduce ultima versiune publicată. localStorage (date, cont, setări) rămâne.
     async function forceCleanStorageAndReload() {
@@ -4810,6 +4820,15 @@
           label.className = `font-mono ${newer ? 'text-amber-400' : 'text-emerald-400'}`;
         }
         if (newer) {
+          // v25.3: pagina pornește din copia de pe telefon; dacă abia s-a deschis și nu ai atins nimic, versiunea nouă
+          // se aduce singură (o singură dată pe versiune). Altfel apare banda „Versiune nouă”.
+          const untouched = lastUserActionAt === appOpenedAt && Date.now() - appOpenedAt < 20000;
+          const headless = window.DIiHApk && DIiHApk.headless;
+          if (untouched && !headless && localStorage.getItem('diih_auto_update') !== server) {
+            localStorage.setItem('diih_auto_update', server);
+            forceCleanStorageAndReload();
+            return;
+          }
           document.getElementById('appUpdateText').textContent = `Versiune nouă: ${server} (ai ${APP_VERSION}).`;
           document.getElementById('appUpdateBanner').classList.remove('hidden');
         }
@@ -5768,8 +5787,15 @@
       }
 
       if (!navigator.onLine) return;
+      // v25.3: sincronizările reușite se notează în LOG_Sistem cel mult o dată la 30 de minute (erau 3 pe minut);
+      // în jurnalul din aplicație apar în continuare toate, iar erorile pleacă mereu.
+      if (status === 'SUCCESS' && (action === 'SYNC_LIVE' || action === 'SYNC_SUCCESS')) {
+        if (Date.now() - (logEventToCloud['_' + action] || 0) < 30 * 60 * 1000) return;
+        logEventToCloud['_' + action] = Date.now();
+      }
 
       const script = document.createElement('script');
+      script.onload = script.onerror = () => script.remove();
       const params = new URLSearchParams({
         ...apiAuthParams(),
         action: 'logEvent',
@@ -6177,6 +6203,7 @@
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       const targetTab = document.getElementById(`tab-${tabId}`) || (tabId === 'notite' ? document.getElementById('tab-ganduri') : null);
       if (targetTab) targetTab.classList.remove('hidden');
+      if (tabId === 'pomelnic' && peopleListDirty) handleSearch();
 
       const tabs = ['today', 'pomelnic', 'calendar', 'notite', 'ganduri', 'cumparaturi', 'scriptura', 'notazilei', 'inventar', 'more'];
       tabs.forEach(t => {
@@ -6285,8 +6312,11 @@
         try {
           const cloudNotifs = JSON.parse(settings.notificationsJson);
           if (cloudNotifs && typeof cloudNotifs === 'object') {
-            localStorage.setItem('diih_notifications_multi', JSON.stringify(cloudNotifs));
-            initNotificationInputs();
+            const cloudStr = JSON.stringify(cloudNotifs);
+            if (cloudStr !== localStorage.getItem('diih_notifications_multi')) {
+              localStorage.setItem('diih_notifications_multi', cloudStr);
+              initNotificationInputs();
+            }
           }
         } catch (e) {}
       }
@@ -6323,17 +6353,46 @@
       });
     }
 
+    // v25.3: o listă venită de pe server se salvează și se redesenează doar dacă diferă de ce e deja pe ecran.
+    // La fiecare oră se redesenează oricum tot (ziua curentă, „azi”/„mâine”, remindere).
+    function syncSame(a, b) {
+      if (a === b) return true;
+      if (!Array.isArray(a) || !Array.isArray(b) || a.length !== b.length) return false;
+      return JSON.stringify(a) === JSON.stringify(b);
+    }
+    let syncRenderHour = '';
+    function syncNewHour() {
+      const h = new Date().toDateString() + new Date().getHours();
+      if (h === syncRenderHour) return false;
+      syncRenderHour = h;
+      return true;
+    }
+    // Notele Anania (~8 MB) și Biblia 360 nu se schimbă de la o sincronizare la alta: se cer o dată la 12 ore
+    // (sau cu butonul de sincronizare). Serverul mai vechi de v25.3 ignoră cererea și le trimite mereu.
+    const SYNC_BIG_KEY = 'diih_big_sync_at';
+    const SYNC_BIG_TTL = 12 * 60 * 60 * 1000;
+    let serverCanOmit = false;
+    let noteAnaniaLoading = false; // notele se citesc din IndexedDB la pornire
+    let lastFullSyncAt = 0, lastLiveSyncAt = 0, lastUserActionAt = Date.now();
+    const appOpenedAt = lastUserActionAt;
+    ['pointerdown', 'keydown'].forEach(ev => document.addEventListener(ev, () => { lastUserActionAt = Date.now(); }, { passive: true, capture: true }));
+
+    let syncLastSettings = '';
     function fetchDataFromSheet(showFeedback = false) {
       const icon = document.getElementById('syncIcon');
       if (icon) icon.classList.add('animate-spin');
       const startT = Date.now();
 
+      const bigAt = parseInt(localStorage.getItem(SYNC_BIG_KEY) || '0', 10);
+      const canOmit = !showFeedback && (allNoteAnania.length > 0 || noteAnaniaLoading) && biblia360List.length > 0 && Date.now() - bigAt < SYNC_BIG_TTL;
       const callbackName = 'handleGoogleData_' + Date.now();
       let handled = false;
 
       window[callbackName] = function(data) {
         if (handled) return;
         handled = true;
+        setTimeout(() => script.remove(), 0);
+        lastFullSyncAt = lastLiveSyncAt = Date.now();
         const dur = Date.now() - startT;
 
         // Fără sesiune Google validă (lipsă, expirată sau închisă de admin) serverul nu trimite date: cerem conectarea
@@ -6354,54 +6413,68 @@
           applyProfileCustomization(data.auth.profile);
         }
 
+        const ch = { hour: syncNewHour() }; // ce s-a schimbat la această sincronizare
+        const rawBefore = JSON.stringify([data.settings || null, (data.auth && data.auth.profile) || null, localStorage.getItem('diih_batch_size'), localStorage.getItem('diih_psaltire_batch_size'), localStorage.getItem('diih_pomelnic_extra_grade')]);
         applyCloudSettings(data.settings, startT);
+        if (rawBefore !== syncLastSettings) { syncLastSettings = rawBefore; ch.settings = true; }
         if (data.settingsRaw && typeof data.settingsRaw === 'object') {
           settingsRaw = data.settingsRaw;
           const rawShield = shieldEntries('settingsRaw', startT); // valori salvate chiar acum, încă neconfirmate
           if (rawShield) Object.keys(rawShield).forEach(k => { if (rawShield[k].v) settingsRaw[k] = rawShield[k].v.value; });
-          safeLocalStorageSetItem('diih_settings_raw', JSON.stringify(settingsRaw));
+          const rawStr = JSON.stringify(settingsRaw);
+          if (rawStr !== localStorage.getItem('diih_settings_raw')) { ch.settings = true; safeLocalStorageSetItem('diih_settings_raw', rawStr); }
         }
 
         if (data.pomelnic && Array.isArray(data.pomelnic)) {
-          allPeople = shieldOverlayList('people', data.pomelnic.map(normalizePersonRecord), p => p.rowId, startT, (x, v) => normTxt(x.prenume) === normTxt(v.prenume) && normTxt(x.nume) === normTxt(v.nume));
-          localStorage.setItem('diih_people', JSON.stringify(allPeople));
+          const list = shieldOverlayList('people', data.pomelnic.map(normalizePersonRecord), p => p.rowId, startT, (x, v) => normTxt(x.prenume) === normTxt(v.prenume) && normTxt(x.nume) === normTxt(v.nume));
+          if (!syncSame(list, allPeople)) { allPeople = list; ch.people = true; localStorage.setItem('diih_people', JSON.stringify(allPeople)); }
         }
         if (data.cumparaturi && Array.isArray(data.cumparaturi)) {
           checkShoppingNotifications(data.cumparaturi);
-          allShopping = applyPendingOverlay('shop', data.cumparaturi);
-          localStorage.setItem('diih_shopping', JSON.stringify(allShopping));
+          const list = applyPendingOverlay('shop', data.cumparaturi);
+          if (!syncSame(list, allShopping)) { allShopping = list; ch.shop = true; localStorage.setItem('diih_shopping', JSON.stringify(allShopping)); }
         }
         if (data.ganduri && Array.isArray(data.ganduri)) {
-          allGanduri = applyPendingOverlay('gand', data.ganduri);
-          localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri));
+          const list = applyPendingOverlay('gand', data.ganduri);
+          if (!syncSame(list, allGanduri)) { allGanduri = list; ch.gand = true; localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri)); }
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
-          schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
-          safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
+          const list = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
+          if (!syncSame(list, schoolActivities)) { schoolActivities = list; ch.school = true; safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities)); }
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
-          allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
-          persistSchoolTemeLocal();
-          if (schoolSubTab === 'teme') renderSchoolTeme();
+          const list = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
+          if (ch.hour || !syncSame(list, allSchoolTeme)) {
+            allSchoolTeme = list; ch.school = true;
+            persistSchoolTemeLocal();
+            if (schoolSubTab === 'teme') renderSchoolTeme();
+          }
         }
-        if (data.schoolSabloane && typeof data.schoolSabloane === 'object') setSchoolSabloaneFromCloud(data.schoolSabloane);
-        if (data.adservio && !Array.isArray(data.adservio)) setAdservioData(data.adservio);
+        if (data.schoolSabloane && typeof data.schoolSabloane === 'object') {
+          const sabBefore = JSON.stringify(schoolSabloane);
+          setSchoolSabloaneFromCloud(data.schoolSabloane);
+          if (sabBefore !== JSON.stringify(schoolSabloane)) ch.school = true;
+        }
+        if (data.adservio && !Array.isArray(data.adservio) && (ch.hour || JSON.stringify(data.adservio) !== JSON.stringify(adservioData))) {
+          ch.school = true;
+          setAdservioData(data.adservio);
+        }
         if (Array.isArray(data.notificari) && window.famNotif) window.famNotif.setInbox(data.notificari);
         if (data.psaltireGrup && Array.isArray(data.psaltireGrup)) {
-          psaltireGrupData = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
-          localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData));
+          const list = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
+          if (!syncSame(list, psaltireGrupData)) { psaltireGrupData = list; ch.psaltire = true; localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData)); }
         }
         if (data.bibliaBVA && Array.isArray(data.bibliaBVA)) {
-          biblia360List = data.bibliaBVA;
-          safeLocalStorageSetItem('diih_biblia360', JSON.stringify(biblia360List));
+          if (!syncSame(data.bibliaBVA, biblia360List)) { biblia360List = data.bibliaBVA; ch.biblia = true; safeLocalStorageSetItem('diih_biblia360', JSON.stringify(biblia360List)); }
         }
         if (data.noteAnania && Array.isArray(data.noteAnania)) {
-          allNoteAnania = shieldOverlayList('noteAnania', data.noteAnania, n => n.rowId, startT);
-          safeLocalStorageSetItem('diih_note_anania', JSON.stringify(allNoteAnania));
+          const list = shieldOverlayList('noteAnania', data.noteAnania, n => n.rowId, startT);
+          if (!syncSame(list, allNoteAnania)) { allNoteAnania = list; ch.biblia = true; safeLocalStorageSetItem('diih_note_anania', JSON.stringify(allNoteAnania)); }
         }
         if (data.gandulZilei && Array.isArray(data.gandulZilei)) {
+          const gzBefore = JSON.stringify(allGandulZilei);
           allGandulZilei = shieldOverlayList('gandulZilei', data.gandulZilei, g => g.id, startT, (x, v) => normTxt(x.text) === normTxt(v.text));
-          localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei));
+          if (gzBefore !== JSON.stringify(allGandulZilei)) { ch.gandul = true; localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei)); }
           if (allGandulZilei.length === 0) seedGandulZileiIfNeeded();
         }
         const backendLabel = document.getElementById('backendVersionLabel');
@@ -6410,20 +6483,20 @@
           backendLabel.className = data.backendVersion ? 'font-mono text-emerald-400' : 'font-mono text-amber-400';
         }
         if (data.modelCitire && Array.isArray(data.modelCitire)) {
-          allModelCitire = data.modelCitire;
+          if (!syncSame(data.modelCitire, allModelCitire)) { allModelCitire = data.modelCitire; ch.model = true; }
           if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres, startT), 0);
-          localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
+          if (ch.model) localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
         }
-        updateGrandThoughtDisplay();
-        updateBibliaQuoteDisplay();
-        renderModelCitirePanel();
-        updateScripturaDisplays();
+        if (Array.isArray(data.omitted)) serverCanOmit = true;
+        if (data.noteAnania && data.noteAnania.length && data.bibliaBVA && data.bibliaBVA.length) { try { localStorage.setItem(SYNC_BIG_KEY, String(Date.now())); } catch (e) {} }
 
-        populateCategoryDropdown();
-        renderAll();
-        renderSchoolDisplay();
-        renderPsaltireGrupList();
-        updateTodayWidgetView();
+        const any = showFeedback || ch.hour || ch.settings;
+        if (any || ch.gandul) updateGrandThoughtDisplay();
+        if (any || ch.biblia) updateBibliaQuoteDisplay();
+        if (any || ch.model) renderModelCitirePanel();
+        if (any || ch.model || ch.biblia) updateScripturaDisplays();
+        if (any || ch.people || ch.psaltire || ch.shop || ch.gand) renderAll();
+        if (any || ch.school) { renderSchoolDisplay(); updateTodayWidgetView(); }
 
         if (icon) icon.classList.remove('animate-spin');
         if (showFeedback) showToast("Sincronizat 1:1!");
@@ -6433,8 +6506,11 @@
       };
 
       const script = document.createElement('script');
-      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=getAllData&_rnd=${Date.now()}&callback=${callbackName}`;
+      const omit = canOmit ? '&omit=noteAnania,bibliaBVA' : '';
+      script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=getAllData${omit}&_rnd=${Date.now()}&callback=${callbackName}`;
       script.onerror = function() {
+        script.remove();
+        delete window[callbackName];
         if (icon) icon.classList.remove('animate-spin');
         logEventToCloud('sync_error', 'database', 'all', 'Eroare descărcare date din Sheets', 'ERROR');
       };
@@ -6450,6 +6526,8 @@
       window[callbackName] = function(data) {
         if (handled) return;
         handled = true;
+        setTimeout(() => script.remove(), 0);
+        lastLiveSyncAt = Date.now();
         const dur = Date.now() - startT;
 
         if (data && data.authRequired) {
@@ -6466,58 +6544,73 @@
           applyProfileCustomization(data.auth.profile);
         }
 
+        const ch = { hour: syncNewHour() }; // ce s-a schimbat la această sincronizare
+        const rawBefore = JSON.stringify([data.settings || null, (data.auth && data.auth.profile) || null, localStorage.getItem('diih_batch_size'), localStorage.getItem('diih_psaltire_batch_size'), localStorage.getItem('diih_pomelnic_extra_grade')]);
         applyCloudSettings(data.settings, startT);
+        if (rawBefore !== syncLastSettings) { syncLastSettings = rawBefore; ch.settings = true; }
         if (data.settingsRaw && typeof data.settingsRaw === 'object') {
           settingsRaw = data.settingsRaw;
           const rawShield = shieldEntries('settingsRaw', startT); // valori salvate chiar acum, încă neconfirmate
           if (rawShield) Object.keys(rawShield).forEach(k => { if (rawShield[k].v) settingsRaw[k] = rawShield[k].v.value; });
-          safeLocalStorageSetItem('diih_settings_raw', JSON.stringify(settingsRaw));
+          const rawStr = JSON.stringify(settingsRaw);
+          if (rawStr !== localStorage.getItem('diih_settings_raw')) { ch.settings = true; safeLocalStorageSetItem('diih_settings_raw', rawStr); }
         }
 
         if (data.cumparaturi && Array.isArray(data.cumparaturi)) {
           checkShoppingNotifications(data.cumparaturi);
-          allShopping = applyPendingOverlay('shop', data.cumparaturi);
-          localStorage.setItem('diih_shopping', JSON.stringify(allShopping));
+          const list = applyPendingOverlay('shop', data.cumparaturi);
+          if (!syncSame(list, allShopping)) { allShopping = list; ch.shop = true; localStorage.setItem('diih_shopping', JSON.stringify(allShopping)); }
         }
         if (data.ganduri && Array.isArray(data.ganduri)) {
-          allGanduri = applyPendingOverlay('gand', data.ganduri);
-          localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri));
+          const list = applyPendingOverlay('gand', data.ganduri);
+          if (!syncSame(list, allGanduri)) { allGanduri = list; ch.gand = true; localStorage.setItem('diih_ganduri', JSON.stringify(allGanduri)); }
         }
         if (data.schoolActivities && Array.isArray(data.schoolActivities)) {
-          schoolActivities = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
-          safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities));
+          const list = shieldOverlayList('school', mergeSchoolActivitiesFromCloud(data.schoolActivities), a => a.id, startT);
+          if (!syncSame(list, schoolActivities)) { schoolActivities = list; ch.school = true; safeLocalStorageSetItem('diih_school_activities', JSON.stringify(schoolActivities)); }
         }
         if (data.schoolTeme && Array.isArray(data.schoolTeme)) {
-          allSchoolTeme = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
-          persistSchoolTemeLocal();
-          if (schoolSubTab === 'teme') renderSchoolTeme();
+          const list = shieldOverlayList('teme', mergeSchoolTemeFromCloud(data.schoolTeme), t => t.id, startT);
+          if (ch.hour || !syncSame(list, allSchoolTeme)) {
+            allSchoolTeme = list; ch.school = true;
+            persistSchoolTemeLocal();
+            if (schoolSubTab === 'teme') renderSchoolTeme();
+          }
         }
-        if (data.schoolSabloane && typeof data.schoolSabloane === 'object') setSchoolSabloaneFromCloud(data.schoolSabloane);
-        if (data.adservio && !Array.isArray(data.adservio)) setAdservioData(data.adservio);
+        if (data.schoolSabloane && typeof data.schoolSabloane === 'object') {
+          const sabBefore = JSON.stringify(schoolSabloane);
+          setSchoolSabloaneFromCloud(data.schoolSabloane);
+          if (sabBefore !== JSON.stringify(schoolSabloane)) ch.school = true;
+        }
+        if (data.adservio && !Array.isArray(data.adservio) && (ch.hour || JSON.stringify(data.adservio) !== JSON.stringify(adservioData))) {
+          ch.school = true;
+          setAdservioData(data.adservio);
+        }
         if (Array.isArray(data.notificari) && window.famNotif) window.famNotif.setInbox(data.notificari);
         if (data.psaltireGrup && Array.isArray(data.psaltireGrup)) {
-          psaltireGrupData = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
-          localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData));
+          const list = shieldOverlayList('psaltire', cleanPsaltireGrup(data.psaltireGrup), x => x.rowId, startT, (x, v) => normTxt(x.persoanaRaw) === normTxt(v.persoanaRaw));
+          if (!syncSame(list, psaltireGrupData)) { psaltireGrupData = list; ch.psaltire = true; localStorage.setItem('diih_psaltire_grup', JSON.stringify(psaltireGrupData)); }
         }
         if (data.gandulZilei && Array.isArray(data.gandulZilei)) {
+          const gzBefore = JSON.stringify(allGandulZilei);
           allGandulZilei = shieldOverlayList('gandulZilei', data.gandulZilei, g => g.id, startT, (x, v) => normTxt(x.text) === normTxt(v.text));
-          localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei));
+          if (gzBefore !== JSON.stringify(allGandulZilei)) { ch.gandul = true; localStorage.setItem('diih_gandul_zilei', JSON.stringify(allGandulZilei)); }
           if (allGandulZilei.length === 0) seedGandulZileiIfNeeded();
         }
         if (data.modelCitire && Array.isArray(data.modelCitire)) {
-          allModelCitire = data.modelCitire;
+          if (!syncSame(data.modelCitire, allModelCitire)) { allModelCitire = data.modelCitire; ch.model = true; }
           if ('scripturaProgres' in data) setTimeout(() => applyCloudScripturaProgress(data.scripturaProgres, startT), 0);
-          localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
+          if (ch.model) localStorage.setItem('diih_model_citire', JSON.stringify(allModelCitire));
         }
 
-        renderShoppingList();
-        renderGanduriList();
-        renderSchoolDisplay();
-        renderPsaltireGrupList();
-        renderModelCitirePanel();
-        updateScripturaDisplays();
-        updateGrandThoughtDisplay();
-        updateTodayWidgetView();
+        const any = showFeedback || ch.hour || ch.settings;
+        if (any || ch.shop) renderShoppingList();
+        if (any || ch.gand) renderGanduriList();
+        if (any || ch.school) renderSchoolDisplay();
+        if (any || ch.psaltire) renderPsaltireGrupList();
+        if (any || ch.model) { renderModelCitirePanel(); updateScripturaDisplays(); }
+        if (any || ch.gandul) updateGrandThoughtDisplay();
+        if (any || ch.shop || ch.gand || ch.school || ch.gandul) updateTodayWidgetView();
 
         if (showFeedback) showToast("Sincronizare rapidă finalizată!");
         logEventToCloud('SYNC_LIVE', 'database', 'live', `Live: ${allGanduri.length} gânduri, ${allShopping.length} produse, ${schoolActivities.length} activități`, 'SUCCESS', dur);
@@ -6527,6 +6620,8 @@
       const script = document.createElement('script');
       script.src = `${GOOGLE_SCRIPT_API_URL}?${apiAuthQuery()}&action=getLiveData&_rnd=${Date.now()}&callback=${callbackName}`;
       script.onerror = function() {
+        script.remove();
+        delete window[callbackName];
         logEventToCloud('sync_error', 'database', 'live', 'Eroare sincronizare rapidă', 'ERROR');
       };
       document.body.appendChild(script);
@@ -6544,7 +6639,11 @@
       psaltireGrupData = cleanPsaltireGrup(JSON.parse(localStorage.getItem('diih_psaltire_grup') || '[]'));
       biblia360List = JSON.parse(localStorage.getItem('diih_biblia360') || '[]');
       allNoteAnania = JSON.parse(localStorage.getItem('diih_note_anania') || '[]');
+      noteAnaniaLoading = !allNoteAnania.length;
       if (!allNoteAnania.length) idbGetBig('diih_note_anania').then(v => {
+        noteAnaniaLoading = false;
+        // Prima sincronizare nu a cerut notele, dar nici pe dispozitiv nu sunt: se cer acum
+        if (!v && !allNoteAnania.length && localStorage.getItem(SYNC_BIG_KEY)) { localStorage.removeItem(SYNC_BIG_KEY); fetchDataFromSheet(false); }
         try { if (v && !allNoteAnania.length) { allNoteAnania = JSON.parse(v); if (typeof renderNoteBibliaList === 'function') renderNoteBibliaList(); } } catch (e) { console.warn('note Anania din IndexedDB', e); }
       });
       allGandulZilei = JSON.parse(localStorage.getItem('diih_gandul_zilei') || '[]');
@@ -8872,6 +8971,8 @@
     function renderSchoolDisplay() {
       const container = document.getElementById('schoolDisplayContainer');
       if (!container) return;
+      const schoolTab = document.getElementById('tab-calendar');
+      if (schoolTab && schoolTab.classList.contains('hidden')) return; // se desenează la deschiderea tabului (switchTab)
 
       const year = currentSchoolDate.getFullYear();
       const month = currentSchoolDate.getMonth();
@@ -10954,6 +11055,13 @@
       return [...allGanduri].sort((a, b) => b.rowId - a.rowId);
     }
 
+    // Butonul „Email” de la notiță: deschide aplicația de e-mail a telefonului cu textul scris; nu trimite nimic singur
+    function sendGandViaEmail() {
+      const gand = document.getElementById('gandInput').value.trim();
+      if (!gand) { showToast('Scrie întâi notița.'); return; }
+      const sursa = document.getElementById('gandSursa').value.trim();
+      window.location.href = 'mailto:?subject=' + encodeURIComponent(sursa || 'Notiță') + '&body=' + encodeURIComponent(gand);
+    }
     function saveOrUpdateGand() {
       const gand = document.getElementById('gandInput').value.trim();
       const sursa = document.getElementById('gandSursa').value.trim() || 'Personal';
@@ -11950,8 +12058,28 @@
       return `${before}<mark class="bg-amber-400 text-slate-900 rounded px-0.5 font-bold">${match}</mark>${after}`;
     }
 
+    // v25.3: lista se desenează doar când tabul Pomelnic e pe ecran, câte 60 de persoane; restul se adaugă la derulare
+    const PEOPLE_CHUNK = 60;
+    let peopleListDirty = false;
+    let peopleListObserver = null;
+    let peopleSearchTimer = null;
+    function handleSearchTyping() {
+      clearTimeout(peopleSearchTimer);
+      peopleSearchTimer = setTimeout(handleSearch, 140);
+    }
+    function clearSearch() {
+      const input = document.getElementById('searchInput');
+      if (input) { input.value = ''; input.focus(); }
+      handleSearch();
+    }
     function handleSearch() {
+      const tab = document.getElementById('tab-pomelnic');
+      if (tab && tab.classList.contains('hidden')) { peopleListDirty = true; return; }
+      peopleListDirty = false;
+      if (peopleListObserver) { peopleListObserver.disconnect(); peopleListObserver = null; }
       const q = document.getElementById('searchInput') ? document.getElementById('searchInput').value.toLowerCase().trim() : '';
+      const clearBtn = document.getElementById('clearSearchBtn');
+      if (clearBtn) clearBtn.classList.toggle('hidden', !q);
       const catDd = document.getElementById('categoryDropdown');
       const selectedCategory = catDd ? decodeURIComponent(catDd.value) : 'ALL';
 
@@ -11972,7 +12100,7 @@
         return;
       }
 
-      container.innerHTML = filtered.map(p => {
+      const personCard = p => {
         const isViu = p.stare === 'Viu';
         const badgeColor = isViu ? 'bg-emerald-950 border-emerald-800 text-emerald-300' : 'bg-amber-950 border-amber-800 text-amber-300';
         const isChecked = selectedRowIds.has(p.rowId);
@@ -12008,7 +12136,32 @@
               <span class="text-slate-500 text-base pr-1">›</span>
             </div>
           </div>`;
-      }).join('');
+      };
+
+      // La redesenare (sincronizare, bifă) rămân afișate câte persoane erau deja încărcate, ca lista să nu sară
+      const keep = container.dataset.key === `${currentFilter}|${selectedCategory}|${q}` ? parseInt(container.dataset.shown || '0', 10) : 0;
+      container.dataset.key = `${currentFilter}|${selectedCategory}|${q}`;
+      let shown = Math.min(filtered.length, Math.max(PEOPLE_CHUNK, keep));
+      container.innerHTML = filtered.slice(0, shown).map(personCard).join('');
+      container.dataset.shown = shown;
+      if (shown >= filtered.length) return;
+      const more = document.createElement('button');
+      more.type = 'button';
+      more.className = 'w-full py-3 text-xs text-slate-400';
+      const label = () => { more.textContent = `Încă ${filtered.length - shown} persoane…`; };
+      const addMore = () => {
+        more.insertAdjacentHTML('beforebegin', filtered.slice(shown, shown + PEOPLE_CHUNK).map(personCard).join(''));
+        shown = Math.min(filtered.length, shown + PEOPLE_CHUNK);
+        container.dataset.shown = shown;
+        if (shown >= filtered.length) { if (peopleListObserver) peopleListObserver.disconnect(); more.remove(); } else label();
+      };
+      label();
+      more.onclick = addMore;
+      container.appendChild(more);
+      if ('IntersectionObserver' in window) {
+        peopleListObserver = new IntersectionObserver(es => { if (es.some(e => e.isIntersecting)) { addMore(); if (more.isConnected) { peopleListObserver.unobserve(more); peopleListObserver.observe(more); } } }, { rootMargin: '800px' });
+        peopleListObserver.observe(more);
+      }
     }
 
     function toggleSelectMode() {
