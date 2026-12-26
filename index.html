@@ -173,7 +173,7 @@
     label:has(> input[id^="navOpt_"]) > span { font-size: 14px !important; }
     label:has(> input[id^="navOpt_"]) > input { width: 18px; height: 18px; flex-shrink: 0; }
 </style>
-  <link rel="stylesheet" href="./stil.css?v=25.4">
+  <link rel="stylesheet" href="./stil.css?v=25.5">
 </head>
 <body class="bg-darkbg text-slate-100 font-sans pb-28 antialiased selection:bg-cyan-800" onclick="closeContextMenu()">
 
@@ -2829,7 +2829,7 @@
         }
       };
     })();
-    const APP_VERSION = "v25.4";
+    const APP_VERSION = "v25.5";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -4524,6 +4524,7 @@
 
       // Verificator recurent pentru notificări programate (la fiecare 45 secunde)
       setInterval(() => {
+        try { refreshOnNewDay(); } catch (e) { console.warn('zi nouă', e); }
         checkAndTriggerScheduledNotifications();
       }, 45000);
       checkAndTriggerScheduledNotifications();
@@ -4531,6 +4532,8 @@
       // Trezire imediată notificări pe mobil când utilizatorul deblochează ecranul sau schimbă tabul
       document.addEventListener('visibilitychange', () => {
         if (document.visibilityState === 'visible') {
+          refreshOnNewDay();
+          updateTodayGreeting();
           checkForAppUpdate(false);
           // La revenirea în aplicație datele se împrospătează imediat, nu la următorul interval
           lastUserActionAt = Date.now();
@@ -5818,6 +5821,25 @@
       const label = document.getElementById('todayDateLabel');
       label.textContent = str.charAt(0).toUpperCase() + str.slice(1);
       label.title = `${label.textContent} ${now.getFullYear()}`;
+    }
+
+    // v25.5: aplicația rămasă deschisă peste noapte trece singură la ziua nouă: data, catisma, pomelnicul zilei,
+    // versetul, școala și sfinții. Se verifică la revenirea în aplicație și la fiecare 45 de secunde.
+    let shownDay = new Date().toDateString();
+    function refreshOnNewDay() {
+      const today = new Date().toDateString();
+      if (today === shownDay || document.hidden) return;
+      shownDay = today;
+      displayCurrentDate();
+      calculateTodayPsaltire();
+      currentBibliaOffset = 0;
+      setBibliaMoment(new Date().getHours() < 14 ? 'dimineata' : 'seara');
+      renderAll();
+      renderSchoolDisplay();
+      if (schoolSubTab === 'teme') renderSchoolTeme();
+      updateGrandThoughtDisplay();
+      updateScripturaDisplays();
+      if (window.famDox) window.famDox.refresh();
     }
 
     function calculateTodayPsaltire() {
@@ -14614,9 +14636,9 @@
     });
   </script>
   <script src="./apk.js?v=25.0"></script>
-  <script src="./familie.js?v=25.4"></script>
+  <script src="./familie.js?v=25.5"></script>
   <script src="./rugaciuni-texte.js?v=24.48"></script>
-  <script src="./rugaciuni.js?v=25.4"></script>
+  <script src="./rugaciuni.js?v=25.5"></script>
   <script src="./autoscroll.js?v=24.60"></script>
 </body>
 </html>
