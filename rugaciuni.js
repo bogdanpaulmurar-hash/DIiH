@@ -37,7 +37,7 @@ function renderRugaciuni() {
   bar.innerHTML = RUGACIUNI_CATEGORII.map(c => {
     const on = c.id === rugaciuniSubtabCurent;
     return '<button type="button" data-rug="' + c.id + '" onclick="rugaciuniSelecteaza(\'' + c.id + '\')" class="shrink-0 px-3 py-2 rounded-xl text-[12px] font-bold border transition '
-      + (on ? 'bg-rose-900 text-rose-100 border-rose-700' : 'bg-darkbg text-slate-400 border-bordercol hover:text-white') + '">' + rugaciuniEsc(c.titlu) + '</button>';
+      + (on ? 'bg-cyan-900 text-cyan-200 border-cyan-700' : 'bg-darkbg text-slate-400 border-bordercol hover:text-white') + '">' + rugaciuniEsc(c.titlu) + '</button>';
   }).join('');
   const cat = RUGACIUNI_CATEGORII.find(c => c.id === rugaciuniSubtabCurent);
   if (!cat.rugaciuni.length) {

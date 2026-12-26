@@ -173,7 +173,7 @@
     label:has(> input[id^="navOpt_"]) > span { font-size: 14px !important; }
     label:has(> input[id^="navOpt_"]) > input { width: 18px; height: 18px; flex-shrink: 0; }
 </style>
-  <link rel="stylesheet" href="./stil.css?v=25.3">
+  <link rel="stylesheet" href="./stil.css?v=25.4">
 </head>
 <body class="bg-darkbg text-slate-100 font-sans pb-28 antialiased selection:bg-cyan-800" onclick="closeContextMenu()">
 
@@ -183,7 +183,7 @@
   <div id="appUpdateBanner" class="hidden fixed left-0 right-0 z-[80] flex justify-center px-4" style="top: calc(env(safe-area-inset-top, 0px) + 8px);">
     <div class="flex items-center gap-2 bg-cyan-950 border border-cyan-600 text-cyan-100 text-xs rounded-xl px-3 py-2 shadow-xl">
       <span id="appUpdateText">Versiune nouă disponibilă.</span>
-      <button onclick="forceCleanStorageAndReload()" class="px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold">Actualizează</button>
+      <button onclick="forceCleanStorageAndReload()" class="b-pri px-2.5 py-1 rounded-lg bg-cyan-700 hover:bg-cyan-600 text-white font-bold">Actualizează</button>
       <button onclick="document.getElementById('appUpdateBanner').classList.add('hidden')" class="px-1 text-cyan-300" aria-label="Închide">✕</button>
     </div>
   </div>
@@ -231,11 +231,11 @@
       <div id="schoolCalAdminUploadBox" class="hidden space-y-1.5 p-2.5 bg-darkbg rounded-xl border border-bordercol">
         <label class="text-[10px] text-slate-400 block uppercase font-bold">Încarcă calendarul (JPG/PNG)</label>
         <input type="file" id="schoolCalFileInput" accept="image/*" class="w-full text-[11px] text-slate-300">
-        <button onclick="uploadSchoolInspectorCalendar()" class="w-full bg-amber-800 hover:bg-amber-700 text-white text-xs font-bold py-1.5 rounded-lg">⬆️ Încarcă în Drive</button>
+        <button onclick="uploadSchoolInspectorCalendar()" class="b-pri w-full bg-amber-800 hover:bg-amber-700 text-white text-xs font-bold py-1.5 rounded-lg">⬆️ Încarcă în Drive</button>
         <p id="schoolCalUploadStatus" class="text-[10px] text-slate-500"></p>
       </div>
 
-      <button id="schoolCalOpenBtn" onclick="openSchoolInspectorCalendarViewer()" class="hidden w-full bg-cyan-800 hover:bg-cyan-700 text-white text-xs font-bold py-2 rounded-xl">🔍 Deschide Calendarul</button>
+      <button id="schoolCalOpenBtn" onclick="openSchoolInspectorCalendarViewer()" class="b-pri hidden w-full bg-cyan-800 hover:bg-cyan-700 text-white text-xs font-bold py-2 rounded-xl">🔍 Deschide Calendarul</button>
       <p id="schoolCalNoImageMsg" class="text-xs text-slate-500 italic text-center py-2">Niciun calendar încărcat încă pentru acest an școlar.</p>
 
       <div id="schoolCalAdminSpecialDatesBox" class="hidden space-y-2 p-2.5 bg-darkbg rounded-xl border border-bordercol">
@@ -260,7 +260,7 @@
         <p class="text-[9px] text-slate-500">Apar ca fundal colorat în calendar, cu alertă înainte de început. Nu sunt activități și nu intră în sumar. Lasă câmpurile goale cât timp săptămâna e neanunțată.</p>
         <div id="schoolCalLegacyCleanupBox" class="hidden pt-1.5 border-t border-bordercol space-y-1">
           <p id="schoolCalLegacyCleanupText" class="text-[10px] text-amber-300"></p>
-          <button onclick="cleanupGeneratedSpecialWeekActivities()" class="w-full bg-rose-900 hover:bg-rose-800 text-white text-[11px] font-bold py-1.5 rounded-lg">🧹 Șterge activitățile generate automat</button>
+          <button onclick="cleanupGeneratedSpecialWeekActivities()" class="b-per w-full bg-rose-900 hover:bg-rose-800 text-white text-[11px] font-bold py-1.5 rounded-lg">🧹 Șterge activitățile generate automat</button>
         </div>
       </div>
     </div>
@@ -311,7 +311,7 @@
         </div>
         <div class="flex items-center justify-end space-x-2">
           <button onclick="cancelGandulZileiEdit()" class="text-[10px] px-2 py-1 bg-slate-800 border border-bordercol text-slate-300 rounded-lg">Golește</button>
-          <button id="gzManagerSaveBtn" onclick="saveGandulZileiFromManager()" class="text-[10px] px-2 py-1 bg-amber-800 hover:bg-amber-700 text-white font-bold rounded-lg">➕ Adaugă</button>
+          <button id="gzManagerSaveBtn" onclick="saveGandulZileiFromManager()" class="b-pri text-[10px] px-2 py-1 bg-amber-800 hover:bg-amber-700 text-white font-bold rounded-lg">+ Adaugă</button>
         </div>
       </div>
       <div id="gzManagerList" class="space-y-1.5 overflow-y-auto flex-1"></div>
@@ -347,9 +347,9 @@
           <span id="headerUserIcon" class="text-xs">👤</span>
           <span id="headerUserName" class="text-xs font-bold text-cyan-300">Bogdan</span>
         </button>
-        <span id="onlineIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500" title="Online"></span>
-        <button onclick="fetchDataFromSheet(true)" class="p-2 rounded-xl bg-cardbg border border-bordercol hover:bg-slate-800 text-slate-300 active:scale-95 transition" title="Sincronizare live completă">
+        <button onclick="fetchDataFromSheet(true)" class="relative p-2 rounded-xl bg-cardbg border border-bordercol hover:bg-slate-800 text-slate-300 active:scale-95 transition" title="Sincronizare live completă">
           <svg id="syncIcon" class="w-5 h-5" fill="none" stroke="currentColor" viewBox="0 0 24 24"><path stroke-linecap="round" stroke-linejoin="round" stroke-width="2" d="M4 4v5h.582m15.356 2A8.001 8.001 0 004.582 9m0 0H9m11 11v-5h-.581m0 0a8.003 8.003 0 01-15.357-2m15.357 2H15"></path></svg>
+          <span id="onlineIndicator" class="w-2.5 h-2.5 rounded-full bg-emerald-500" title="Online"></span>
         </button>
       </div>
     </div>
@@ -446,7 +446,7 @@
         </div>
 
         <!-- Link către subpagina dedicată din interiorul tabului Pomelnic -->
-        <button onclick="switchTab('pomelnic'); setPomelnicSubtab('astazi');" class="w-full bg-gradient-to-r from-emerald-950 via-slate-900 to-cyan-950 hover:from-emerald-900 hover:to-cyan-900 border border-emerald-600/70 text-emerald-200 p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition shadow-md group">
+        <button onclick="switchTab('pomelnic'); setPomelnicSubtab('astazi');" class="b-sec w-full bg-gradient-to-r from-emerald-950 via-slate-900 to-cyan-950 hover:from-emerald-900 hover:to-cyan-900 border border-emerald-600/70 text-emerald-200 p-2.5 rounded-xl text-xs font-bold flex items-center justify-between transition shadow-md group">
           <span class="flex items-center space-x-2">
             <span class="text-base">📿</span>
             <span class="text-left font-bold text-white">Deschide Pomelnicul Zilei</span>
@@ -455,7 +455,7 @@
         </button>
 
         <div class="flex space-x-2">
-          <button onclick="printPomelnicAltar(currentDailyPomelnicVii, currentDailyPomelnicAdormiti)" class="flex-1 bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1 transition">
+          <button onclick="printPomelnicAltar(currentDailyPomelnicVii, currentDailyPomelnicAdormiti)" class="b-sec flex-1 bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 py-1.5 rounded-xl text-xs font-bold flex items-center justify-center space-x-1 transition">
             <span>⛪</span>
             <span>Format Altar (Doar Prenume)</span>
           </button>
@@ -559,7 +559,7 @@
         <div class="no-tab-switch flex items-center gap-1.5 pt-2">
           <input id="quickNoteInput" type="text" autocomplete="off" placeholder="Notiță rapidă… (Enter)" onkeydown="if (event.key === 'Enter') { event.preventDefault(); saveQuickNote(); }" class="flex-1 min-w-0 bg-darkbg border border-bordercol rounded-lg p-1.5 text-white text-xs">
           <input id="quickNoteTime" type="time" title="⏰ Reminder (opțional): azi la ora aleasă, sau mâine dacă ora a trecut" class="shrink-0 w-[5.5rem] bg-darkbg border border-bordercol rounded-lg p-1.5 text-white text-xs">
-          <button onclick="saveQuickNote()" class="shrink-0 text-[11px] px-2.5 py-1.5 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg">+</button>
+          <button onclick="saveQuickNote()" class="b-pri shrink-0 text-[11px] px-2.5 py-1.5 bg-amber-700 hover:bg-amber-600 text-white font-bold rounded-lg">+</button>
         </div>
       </div>
 
@@ -664,7 +664,7 @@
 
           <!-- Categorii adăugate mereu (max 4) -->
           <div class="bg-darkbg p-2 rounded-xl border border-bordercol space-y-1.5">
-            <span class="text-[11px] text-slate-400 block">➕ Categorii incluse mereu, pe lângă tranșă (max 8):</span>
+            <span class="text-[11px] text-slate-400 block">+ Categorii incluse mereu, pe lângă tranșă (max 8):</span>
             <div class="grid grid-cols-2 gap-1.5">
               <select id="pomExtraGrad_0" onchange="handlePomelnicExtraGradChange()" class="bg-cardbg text-slate-200 border border-bordercol rounded px-1.5 py-1 text-[11px] min-w-0"></select>
               <select id="pomExtraGrad_1" onchange="handlePomelnicExtraGradChange()" class="bg-cardbg text-slate-200 border border-bordercol rounded px-1.5 py-1 text-[11px] min-w-0"></select>
@@ -687,7 +687,7 @@
 
           <!-- Butoane Tipar -->
           <div class="grid grid-cols-2 gap-2">
-            <button onclick="printPomelnicAltar(currentDailyPomelnicVii, currentDailyPomelnicAdormiti)" class="bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition">
+            <button onclick="printPomelnicAltar(currentDailyPomelnicVii, currentDailyPomelnicAdormiti)" class="b-sec bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 py-2 rounded-xl text-xs font-bold flex items-center justify-center space-x-1.5 transition">
               <span>⛪</span>
               <span>Format Altar (Prenume)</span>
             </button>
@@ -742,7 +742,7 @@
           <select id="categoryDropdown" onchange="handleSearch()" class="bg-darkbg text-white border border-bordercol rounded-lg px-2 py-1 text-xs flex-1 min-w-0 focus:outline-none focus:border-cyan-500">
             <option value="ALL">Toate Categoriile</option>
           </select>
-          <button onclick="openAddPersonModal()" class="shrink-0 w-8 h-8 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-base active:scale-95 transition" title="Adaugă persoană nouă">➕</button>
+          <button onclick="openAddPersonModal()" class="shrink-0 w-8 h-8 flex items-center justify-center bg-emerald-600 hover:bg-emerald-500 text-white rounded-lg font-bold text-base active:scale-95 transition" title="Adaugă persoană nouă">+</button>
         </div>
         <div class="flex items-center space-x-2">
           <span class="text-[11px] text-slate-400 whitespace-nowrap">📿 Pomenire/zi:</span>
@@ -767,10 +767,10 @@
       <div id="batchActionBar" class="hidden sticky top-14 z-30 bg-slate-900/95 border border-cyan-700/60 p-2 rounded-2xl shadow-2xl flex items-center justify-between text-xs space-x-1.5">
         <span class="text-cyan-300 font-bold pl-1 text-[11px] shrink-0"><span id="batchCount">0</span> sel.</span>
         <div class="chip-row flex items-center space-x-1 overflow-x-auto">
-          <button onclick="printSelectedAltarPDF()" class="px-2 py-1.5 bg-amber-950 border border-amber-700 text-amber-200 rounded-xl font-bold hover:bg-amber-900 transition whitespace-nowrap text-[10px]">⛪ Altar</button>
-          <button onclick="applyBatchAtentie(true)" class="px-2 py-1.5 bg-rose-950 border border-rose-700 text-rose-200 rounded-xl font-bold hover:bg-rose-900 transition whitespace-nowrap text-[10px]">⚠️ Atenție</button>
-          <button onclick="applyBatchAtentie(false)" class="px-2 py-1.5 bg-emerald-950 border border-emerald-700 text-emerald-200 rounded-xl font-bold hover:bg-emerald-900 transition whitespace-nowrap text-[10px]">✅ Scoate</button>
-          <button onclick="applyBatchAndreeaToggle()" class="px-2 py-1.5 bg-fuchsia-950 border border-fuchsia-700 text-fuchsia-200 rounded-xl font-bold hover:bg-fuchsia-900 transition whitespace-nowrap text-[10px] flex items-center space-x-1" title="Comută prezența în Pomelnicul Andreei">
+          <button onclick="printSelectedAltarPDF()" class="b-sec px-2 py-1.5 bg-amber-950 border border-amber-700 text-amber-200 rounded-xl font-bold hover:bg-amber-900 transition whitespace-nowrap text-[10px]">⛪ Altar</button>
+          <button onclick="applyBatchAtentie(true)" class="b-sec px-2 py-1.5 bg-rose-950 border border-rose-700 text-rose-200 rounded-xl font-bold hover:bg-rose-900 transition whitespace-nowrap text-[10px]">⚠️ Atenție</button>
+          <button onclick="applyBatchAtentie(false)" class="b-sec px-2 py-1.5 bg-emerald-950 border border-emerald-700 text-emerald-200 rounded-xl font-bold hover:bg-emerald-900 transition whitespace-nowrap text-[10px]">✅ Scoate</button>
+          <button onclick="applyBatchAndreeaToggle()" class="b-sec px-2 py-1.5 bg-fuchsia-950 border border-fuchsia-700 text-fuchsia-200 rounded-xl font-bold hover:bg-fuchsia-900 transition whitespace-nowrap text-[10px] flex items-center space-x-1" title="Comută prezența în Pomelnicul Andreei">
             <span>🌸</span>
             <span>Andreea</span>
           </button>
@@ -786,7 +786,7 @@
         <div class="p-3 bg-cardbg border border-bordercol rounded-2xl space-y-2">
           <div class="flex items-center justify-between">
             <span class="text-xs font-bold text-rose-300 uppercase">📖 Pomelnicul Grupului de Psaltire</span>
-            <button onclick="printPsaltireGrupAltarPDF()" class="text-[10px] bg-amber-950 border border-amber-800 text-amber-200 px-2 py-1 rounded-lg font-bold">⛪ Tipar Altar</button>
+            <button onclick="printPsaltireGrupAltarPDF()" class="b-sec text-[10px] bg-amber-950 border border-amber-800 text-amber-200 px-2 py-1 rounded-lg font-bold">⛪ Tipar Altar</button>
           </div>
           <input type="text" id="pomelnicCenterPsaltireSearch" oninput="renderCenterPsaltireGrup()" placeholder="Caută persoană în psaltire..." class="w-full bg-darkbg border border-bordercol rounded-xl px-3 py-2 text-xs text-white">
           <div id="pomelnicCenterPsaltireList" class="space-y-1.5 divide-y divide-bordercol/30 max-h-[65vh] overflow-y-auto pr-1"></div>
@@ -867,27 +867,26 @@
             <button onclick="setSchoolView('week')" id="btnViewWeek" class="px-2 py-1 text-xs rounded-lg bg-darkbg border border-bordercol text-slate-400">Săptămână</button>
             <button onclick="setSchoolView('list')" id="btnViewList" class="px-2 py-1 text-xs rounded-lg bg-darkbg border border-bordercol text-slate-400">Listă</button>
           </div>
-          <button onclick="fetchDataFromSheet(true)" class="text-[10px] bg-darkbg border border-cyan-800 text-cyan-300 px-2 py-1 rounded-lg">🔄 Importă din Sheet</button>
         </div>
 
-        <button onclick="openSchoolInspectorCalendarModal()" class="w-full text-[11px] bg-amber-950 border border-amber-700 text-amber-200 px-2 py-1.5 rounded-lg font-bold hover:bg-amber-900 transition flex items-center justify-center space-x-1.5">
+        <button onclick="openSchoolInspectorCalendarModal()" class="b-sec w-full text-[11px] bg-amber-950 border border-amber-700 text-amber-200 px-2 py-1.5 rounded-lg font-bold hover:bg-amber-900 transition flex items-center justify-center space-x-1.5">
           <span>🗓️</span><span>Calendarul Anului Școlar (Inspectorat)</span>
         </button>
 
-        <button onclick="openSchoolReportModal()" class="w-full text-[11px] bg-violet-950 border border-violet-700 text-violet-200 px-2 py-1.5 rounded-lg font-bold hover:bg-violet-900 transition">📊 Raport Detaliat pe Perioadă</button>
+        <button onclick="openSchoolReportModal()" class="b-sec w-full text-[11px] bg-violet-950 border border-violet-700 text-violet-200 px-2 py-1.5 rounded-lg font-bold hover:bg-violet-900 transition">📊 Raport Detaliat pe Perioadă</button>
 
 
         <div class="flex items-center justify-between">
-          <button onclick="changeSchoolPeriod(-1)" class="p-2 bg-darkbg rounded-xl border border-bordercol hover:text-cyan-400 text-xs">◀ Înapoi</button>
+          <button onclick="changeSchoolPeriod(-1)" class="p-2 bg-darkbg rounded-xl border border-bordercol hover:text-cyan-400 text-xs shrink-0" aria-label="Perioada anterioară">◀<span class="hidden sm:inline"> Înapoi</span></button>
           <div class="flex items-center space-x-2">
             <h2 id="calendarMonthTitle" class="text-xs font-bold text-white uppercase tracking-wider"></h2>
-            <button onclick="jumpToCurrentSchoolMonth()" class="text-[10px] bg-amber-950 border border-amber-600 text-amber-200 px-2 py-0.5 rounded-lg hover:bg-amber-900 font-bold transition flex items-center space-x-1" title="Mergi direct la luna și ziua curentă">
+            <button onclick="jumpToCurrentSchoolMonth()" class="b-sec text-[10px] bg-amber-950 border border-amber-600 text-amber-200 px-2 py-0.5 rounded-lg hover:bg-amber-900 font-bold transition flex items-center space-x-1" title="Mergi direct la luna și ziua curentă">
               <span>📅</span>
               <span>Astăzi</span>
             </button>
             <button onclick="toggleSchoolSearch()" class="text-[10px] bg-darkbg border border-bordercol text-slate-300 px-2 py-0.5 rounded-lg hover:text-cyan-300 font-bold transition" title="Caută în activități">🔍</button>
           </div>
-          <button onclick="changeSchoolPeriod(1)" class="p-2 bg-darkbg rounded-xl border border-bordercol hover:text-cyan-400 text-xs">Înainte ▶</button>
+          <button onclick="changeSchoolPeriod(1)" class="p-2 bg-darkbg rounded-xl border border-bordercol hover:text-cyan-400 text-xs shrink-0" aria-label="Perioada următoare"><span class="hidden sm:inline">Înainte </span>▶</button>
         </div>
 
         <!-- Căutare în activitățile școlare (ascunsă până la apăsarea 🔍) -->
@@ -902,9 +901,9 @@
 
         <!-- Filtru Sumar: Zi / Lună / An / Luna trecută / Ultimele 30 zile / Personalizat -->
         <div class="space-y-1.5 pt-1 border-t border-bordercol text-[11px]">
-          <div class="flex items-center justify-between">
-            <span class="text-slate-400 font-semibold">Sumar Financiar:</span>
-            <div class="flex flex-wrap justify-end gap-1">
+          <div class="space-y-1.5">
+            <span class="text-slate-400 font-semibold block">Sumar financiar</span>
+            <div class="flex flex-wrap gap-1.5">
               <button onclick="setSummaryFilter('day')" id="sumBtnDay" class="px-2 py-0.5 rounded bg-darkbg border border-bordercol text-slate-400">Zi</button>
               <button onclick="setSummaryFilter('month')" id="sumBtnMonth" class="px-2 py-0.5 rounded bg-cyan-900 text-cyan-200 font-bold">Luna curentă</button>
               <button onclick="setSummaryFilter('lastMonth')" id="sumBtnLastMonth" class="px-2 py-0.5 rounded bg-darkbg border border-bordercol text-slate-400">Luna trecută</button>
@@ -974,7 +973,7 @@
 
         <div class="pt-2 border-t border-bordercol space-y-2">
           <div class="flex items-center justify-between">
-            <h3 id="schoolFormTitle" class="font-bold text-cyan-300 uppercase text-xs">➕ Adaugă / Editează Activitate</h3>
+            <h3 id="schoolFormTitle" class="font-bold text-cyan-300 uppercase text-xs">+ Adaugă / Editează Activitate</h3>
             <span id="schoolEditModeBadge" class="hidden text-[10px] bg-amber-950 border border-amber-700 text-amber-200 px-2 py-0.5 rounded-full font-bold">Mod Editare</span>
           </div>
           <div id="schoolEditInfoBanner" class="hidden p-2 bg-amber-950/40 border border-amber-800 rounded-lg text-[11px] text-amber-200"></div>
@@ -1075,10 +1074,10 @@
 
           <div class="space-y-2 pt-1">
             <div class="flex space-x-2">
-              <button id="btnSaveSchoolAct" onclick="saveSchoolActivity()" class="flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-medium py-2.5 rounded-xl transition">💾 Salvează Activitate</button>
+              <button id="btnSaveSchoolAct" onclick="saveSchoolActivity()" class="b-pri flex-1 bg-cyan-700 hover:bg-cyan-600 text-white font-medium py-2.5 rounded-xl transition">💾 Salvează Activitate</button>
               <button id="btnCancelSchoolEdit" onclick="cancelSchoolActivityEdit()" class="hidden bg-slate-800 text-slate-300 px-3 py-2.5 rounded-xl">Anulează Editarea</button>
             </div>
-            <button id="btnBulkApplySchoolAct" onclick="saveSchoolActivityBulk()" class="hidden w-full bg-amber-700 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl transition text-xs">🔁 Aplică Modificarea pe TOATE Zilele Selectate care au această activitate</button>
+            <button id="btnBulkApplySchoolAct" onclick="saveSchoolActivityBulk()" class="b-pri hidden w-full bg-amber-700 hover:bg-amber-600 text-white font-bold py-2.5 rounded-xl transition text-xs">🔁 Aplică Modificarea pe TOATE Zilele Selectate care au această activitate</button>
           </div>
         </div>
       </div>
@@ -1088,7 +1087,7 @@
       <div id="schoolSubView_teme" class="hidden space-y-3">
         <div class="bg-cardbg border border-bordercol rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between">
-            <h3 id="temaFormTitle" class="font-bold text-cyan-300 uppercase text-xs">➕ Temă nouă</h3>
+            <h3 id="temaFormTitle" class="font-bold text-cyan-300 uppercase text-xs">+ Temă nouă</h3>
             <button id="btnCancelTemaEdit" onclick="cancelTemaEdit()" class="hidden text-[10px] text-slate-400 border border-slate-700 px-2 py-0.5 rounded">Anulează editarea</button>
           </div>
           <div class="grid grid-cols-2 gap-2">
@@ -1114,7 +1113,7 @@
             <button onclick="setTemaDueQuick(2)" class="px-2 py-0.5 rounded bg-darkbg border border-bordercol text-slate-300">Poimâine</button>
             <button onclick="setTemaDueQuick('nextWeek')" class="px-2 py-0.5 rounded bg-darkbg border border-bordercol text-slate-300">Săpt. viitoare</button>
           </div>
-          <button onclick="saveSchoolTema()" id="btnSaveTema" class="w-full bg-cyan-700 hover:bg-cyan-600 text-white font-medium py-2 rounded-xl transition text-xs">💾 Salvează Tema</button>
+          <button onclick="saveSchoolTema()" id="btnSaveTema" class="b-pri w-full bg-cyan-700 hover:bg-cyan-600 text-white font-medium py-2 rounded-xl transition text-xs">💾 Salvează Tema</button>
         </div>
 
         <div class="bg-cardbg border border-bordercol rounded-2xl p-3 space-y-2">
@@ -1141,7 +1140,7 @@
           </div>
           <p id="adservioStatus" class="text-[11px] text-slate-400">Încă nu s-a adus nimic din Adservio.</p>
           <div class="flex items-center gap-2">
-            <button id="btnAdservioConnect" onclick="adservioConnectNow()" class="flex-1 bg-indigo-800 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-2">Actualizează din Adservio</button>
+            <button id="btnAdservioConnect" onclick="adservioConnectNow()" class="b-pri flex-1 bg-indigo-800 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl text-xs flex items-center justify-center gap-2">Actualizează din Adservio</button>
             <select id="adservioYearSelect" onchange="renderAdservio()" class="hidden bg-darkbg border border-bordercol rounded-xl p-2 text-white text-xs"></select>
           </div>
           <!-- v24.42: pașii actualizării și caseta pentru codul de verificare (2FA) -->
@@ -1187,7 +1186,7 @@
         <div class="bg-cardbg border border-bordercol rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <h3 class="font-bold text-cyan-300 text-xs">🔁 Șabloane plăți recurente</h3>
-            <button onclick="openSablonForm()" class="text-[11px] bg-cyan-800 text-white px-2.5 py-1 rounded-lg font-bold">➕ Șablon nou</button>
+            <button onclick="openSablonForm()" class="b-pri text-[11px] bg-cyan-800 text-white px-2.5 py-1 rounded-lg font-bold">+ Șablon nou</button>
           </div>
           <div id="sablonFormBox" class="hidden p-2.5 bg-darkbg border border-cyan-800 rounded-xl space-y-2"></div>
           <div id="sabloaneList" class="space-y-2"></div>
@@ -1197,7 +1196,7 @@
         <div class="bg-cardbg border border-bordercol rounded-2xl p-3 space-y-2">
           <div class="flex items-center justify-between gap-2">
             <h3 class="font-bold text-violet-300 text-xs">👤 Profile copil</h3>
-            <button onclick="openProfilForm()" class="text-[11px] bg-violet-800 text-white px-2.5 py-1 rounded-lg font-bold">➕ Profil nou</button>
+            <button onclick="openProfilForm()" class="b-pri text-[11px] bg-violet-800 text-white px-2.5 py-1 rounded-lg font-bold">+ Profil nou</button>
           </div>
           <p class="text-[11px] text-slate-400 leading-snug">Copil + instituție, cu tipul de plată, orele și culoarea folosite de obicei.</p>
           <div id="profilFormBox" class="hidden p-2.5 bg-darkbg border border-violet-800 rounded-xl space-y-2"></div>
@@ -1244,7 +1243,7 @@
         <input type="text" id="gandSursa" onkeydown="handleGandKeyDown(event)" placeholder="Sursă / Categorie / Etichetă (rămâne păstrată)" class="w-full bg-darkbg border border-bordercol rounded-xl px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none focus:border-amber-500 transition">
         
         <div class="flex space-x-2 pt-1">
-          <button onclick="saveOrUpdateGand()" id="btnSaveGand" class="flex-1 bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs py-2.5 rounded-xl active:scale-95 transition">💾 Salvează în Sheet</button>
+          <button onclick="saveOrUpdateGand()" id="btnSaveGand" class="b-pri flex-1 bg-amber-600 hover:bg-amber-500 text-white font-medium text-xs py-2.5 rounded-xl active:scale-95 transition">💾 Salvează în Sheet</button>
           <button onclick="cancelGandEdit()" id="btnCancelGandEdit" class="hidden bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs px-3 py-2.5 rounded-xl border border-bordercol">Anulează</button>
           <button onclick="sendGandViaEmail()" class="bg-slate-800 hover:bg-slate-700 text-white font-medium text-xs px-3 py-2.5 rounded-xl border border-bordercol transition">✉️ Email</button>
         </div>
@@ -1275,7 +1274,7 @@
             <span>🔒 Nu partaja (rămâne privat doar pe profilul meu)</span>
           </label>
         </div>
-        <button onclick="addShoppingItem()" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-medium text-xs py-2.5 rounded-xl active:scale-95 transition">➕ Adaugă pe listă</button>
+        <button onclick="addShoppingItem()" class="w-full bg-emerald-700 hover:bg-emerald-600 text-white font-medium text-xs py-2.5 rounded-xl active:scale-95 transition">+ Adaugă pe listă</button>
       </div>
 
       <div class="space-y-2">
@@ -1323,9 +1322,9 @@
           <div class="flex items-center justify-between">
             <div class="truncate pr-2">
               <span id="scripturaBookProgressTitle" class="text-xs font-bold text-white truncate block">Cartea lui Iosua Navi</span>
-              <span id="scripturaBookRemainingText" class="text-[10px] text-slate-400 block">Mai sunt 23 capitole din această carte</span>
+              <span id="scripturaBookRemainingText" class="text-[10px] text-slate-400 block whitespace-normal">Mai sunt 23 capitole din această carte</span>
             </div>
-            <button onclick="goToCurrentScripturaBook()" class="px-2.5 py-1.5 bg-amber-900/80 hover:bg-amber-800 border border-amber-700 text-amber-100 rounded-xl text-xs font-bold transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm" title="Mergi direct la această carte în lista completă de mai jos">
+            <button onclick="goToCurrentScripturaBook()" class="b-sec px-2.5 py-1.5 bg-amber-900/80 hover:bg-amber-800 border border-amber-700 text-amber-100 rounded-xl text-xs font-bold transition flex items-center space-x-1 shrink-0 active:scale-95 shadow-sm" title="Mergi direct la această carte în lista completă de mai jos">
               <span>📖</span>
               <span>Vezi cartea</span>
             </button>
@@ -1410,7 +1409,7 @@
       <div class="flex items-center justify-between pb-1">
         <button onclick="switchTab('today')" class="text-xs text-cyan-300 hover:text-cyan-200 flex items-center space-x-1 font-medium bg-cardbg px-2.5 py-1.5 rounded-xl border border-bordercol transition active:scale-95 shadow-sm">
           <span>←</span>
-          <span>Înapoi la Astăzi</span>
+          <span>Astăzi</span>
         </button>
         <div class="flex items-center space-x-1">
           <button onclick="setBibliaMoment('dimineata')" id="tabNotaMom_dimineata" class="px-2 py-1 rounded text-[10px] font-bold bg-amber-900/70 text-amber-200 border border-amber-700">☀️ Dimineața</button>
@@ -1550,8 +1549,8 @@
               <option value="Grup Psaltirea lui David">Grupul celor 20 Catisme</option>
               <option value="Copii Bolnavi / Alte Nevoi">Copii bolnavi / alte nevoi</option>
             </select>
-            <button onclick="openAddPsaltireModal()" class="px-2.5 py-1 bg-cyan-900 border border-cyan-700 text-cyan-200 rounded-lg text-xs font-bold">➕ Adaugă</button>
-            <button onclick="printPsaltireGrupAltarPDF()" class="px-2.5 py-1 bg-amber-950 border border-amber-700 text-amber-200 rounded-lg text-xs font-bold">⛪ PDF</button>
+            <button onclick="openAddPsaltireModal()" class="b-sec px-2.5 py-1 bg-cyan-900 border border-cyan-700 text-cyan-200 rounded-lg text-xs font-bold">+ Adaugă</button>
+            <button onclick="printPsaltireGrupAltarPDF()" class="b-sec px-2.5 py-1 bg-amber-950 border border-amber-700 text-amber-200 rounded-lg text-xs font-bold">⛪ PDF</button>
           </div>
 
           <div id="psaltireGrupListContainer" class="space-y-1 max-h-96 overflow-y-auto divide-y divide-bordercol/30 pr-1"></div>
@@ -1564,8 +1563,8 @@
           <div class="border-b border-bordercol pb-2 flex items-center justify-between">
             <h3 class="font-bold text-white uppercase tracking-wider"><svg class="w-ic" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.9" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M6 16v-5a6 6 0 1112 0v5l2 2H4zM10 21h4"></path></svg> Centru Notificări (3 Praguri & Mesaje)</h3>
             <div class="flex items-center space-x-1.5">
-              <button onclick="requestNotificationPermissionPrompt()" class="bg-cyan-900 border border-cyan-700 text-cyan-200 px-2.5 py-1 rounded-lg text-xs font-bold hover:bg-cyan-800">📱 Activează Notificări</button>
-              <button onclick="triggerTestNotification()" class="bg-emerald-900 border border-emerald-700 text-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold hover:bg-emerald-800">Test</button>
+              <button onclick="requestNotificationPermissionPrompt()" class="b-sec bg-cyan-900 border border-cyan-700 text-cyan-200 px-2.5 py-1 rounded-lg text-xs font-bold hover:bg-cyan-800">📱 Activează Notificări</button>
+              <button onclick="triggerTestNotification()" class="b-sec bg-emerald-900 border border-emerald-700 text-emerald-200 px-2.5 py-1 rounded-lg text-xs font-bold hover:bg-emerald-800">Test</button>
             </div>
           </div>
 
@@ -1679,7 +1678,7 @@
                 <span>🔄</span>
                 <span id="btnQuickSwitchText">Treci pe Andreea</span>
               </button>
-              <button onclick="logoutCurrentUser()" class="p-2 bg-rose-950/60 hover:bg-rose-900 border border-rose-800 rounded-xl font-bold text-xs text-rose-200 transition flex items-center justify-center space-x-1 active:scale-95">
+              <button onclick="logoutCurrentUser()" class="b-per p-2 bg-rose-950/60 hover:bg-rose-900 border border-rose-800 rounded-xl font-bold text-xs text-rose-200 transition flex items-center justify-center space-x-1 active:scale-95">
                 <span>🚪</span>
                 <span>Deconectare</span>
               </button>
@@ -1726,7 +1725,7 @@
               <p class="text-[10px] text-slate-300 leading-relaxed">
                 Instalează aplicația ca PWA autonom pe ecranul principal pentru acces rapid și funcționare offline:
               </p>
-              <button id="btnPwaInstall" onclick="triggerPwaInstallPrompt()" class="w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition flex items-center justify-center space-x-2 shadow-lg">
+              <button id="btnPwaInstall" onclick="triggerPwaInstallPrompt()" class="b-pri w-full bg-cyan-600 hover:bg-cyan-500 text-white font-bold py-2.5 rounded-xl text-xs active:scale-95 transition flex items-center justify-center space-x-2 shadow-lg">
                 <span>📲</span>
                 <span id="btnPwaInstallText">Instalează Aplicația pe Dispozitiv</span>
               </button>
@@ -1739,7 +1738,7 @@
 
           <div class="border-b border-bordercol pb-3 space-y-2">
             <h4 class="font-bold text-rose-400 uppercase tracking-wider">🧹 Curățare Date & Resetare Versiune</h4>
-            <button onclick="forceCleanStorageAndReload()" class="w-full bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200 py-2.5 rounded-xl font-bold active:scale-95 transition">
+            <button onclick="forceCleanStorageAndReload()" class="b-sec w-full bg-rose-950 hover:bg-rose-900 border border-rose-700 text-rose-200 py-2.5 rounded-xl font-bold active:scale-95 transition">
               ⚡ Curăță Cache & Reîncarcă Aplicația ACUM
             </button>
             <p class="text-[10px] text-slate-500">Aduce ultima versiune publicată (după un deploy). Datele, contul și setările rămân.</p>
@@ -1777,7 +1776,7 @@
               <span class="text-slate-400 text-[11px]">persoane Pomelnic zilnic</span>
             </div>
 
-            <button onclick="saveGlobalCustomSettings()" class="w-full bg-cyan-900 border border-cyan-700 text-cyan-100 py-2.5 rounded-xl font-bold text-xs active:scale-95 transition">💾 Salvează în Cloud</button>
+            <button onclick="saveGlobalCustomSettings()" class="b-pri w-full bg-cyan-900 border border-cyan-700 text-cyan-100 py-2.5 rounded-xl font-bold text-xs active:scale-95 transition">💾 Salvează în Cloud</button>
           </div>
 
           <!-- Iconiță aplicație (per profil, încărcare locală + revenire la sigiliul implicit) -->
@@ -1788,7 +1787,7 @@
               <div class="flex-1 space-y-1.5">
                 <input type="file" id="iconUploadFileInput" accept="image/*" onchange="previewCustomAppIcon()" class="w-full text-[10px] text-slate-300">
                 <div class="flex space-x-1.5">
-                  <button onclick="saveCustomAppIcon()" class="flex-1 bg-amber-800 hover:bg-amber-700 text-white text-[11px] font-bold py-1.5 rounded-lg">💾 Salvează Iconiță</button>
+                  <button onclick="saveCustomAppIcon()" class="b-pri flex-1 bg-amber-800 hover:bg-amber-700 text-white text-[11px] font-bold py-1.5 rounded-lg">💾 Salvează Iconiță</button>
                   <button onclick="revertToDefaultAppIcon()" class="flex-1 bg-slate-800 border border-bordercol text-slate-300 text-[11px] font-bold py-1.5 rounded-lg">↩ Sigiliul Implicit</button>
                 </div>
               </div>
@@ -1856,7 +1855,7 @@
               <p class="text-[10px] text-slate-400 mt-1">Cine se poate conecta cu Google și ce vede. Datele unui modul fără acces nu mai pleacă din server.</p>
               <span id="adminAuthModeLabel" class="text-[10px] font-bold text-slate-400"></span>
             </div>
-            <button onclick="openAdminProfileForm(null)" class="shrink-0 text-[11px] px-2.5 py-1.5 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">+ Profil</button>
+            <button onclick="openAdminProfileForm(null)" class="b-pri shrink-0 text-[11px] px-2.5 py-1.5 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">+ Profil</button>
           </div>
 
           <div id="adminProfileForm" class="hidden p-3 bg-darkbg border border-cyan-800 rounded-xl space-y-2">
@@ -1900,7 +1899,7 @@
               </div>
             </div>
             <div class="flex gap-1.5 pt-1">
-              <button onclick="saveAdminProfileForm()" class="flex-1 bg-cyan-800 hover:bg-cyan-700 text-white font-bold py-1.5 rounded-lg">💾 Salvează</button>
+              <button onclick="saveAdminProfileForm()" class="b-pri flex-1 bg-cyan-800 hover:bg-cyan-700 text-white font-bold py-1.5 rounded-lg">💾 Salvează</button>
               <button onclick="closeAdminProfileForm()" class="flex-1 bg-slate-800 border border-bordercol text-slate-300 py-1.5 rounded-lg">Anulează</button>
             </div>
           </div>
@@ -1911,7 +1910,7 @@
           <div class="p-3 bg-darkbg border border-bordercol rounded-xl space-y-2">
             <div class="flex items-center justify-between gap-2">
               <span class="font-bold text-cyan-300 uppercase tracking-wider text-[11px]">💾 Copii de siguranță</span>
-              <button id="adminBackupNowBtn" onclick="adminBackupNow()" class="text-[10px] px-2.5 py-1 bg-cyan-900 border border-cyan-700 text-cyan-100 font-bold rounded-lg">Fă o copie acum</button>
+              <button id="adminBackupNowBtn" onclick="adminBackupNow()" class="b-sec text-[10px] px-2.5 py-1 bg-cyan-900 border border-cyan-700 text-cyan-100 font-bold rounded-lg">Fă o copie acum</button>
             </div>
             <div id="adminBackupStatus" class="space-y-1 text-[11px] text-slate-400"></div>
             <p class="text-[9px] text-slate-500">Fiecare copie e un fișier separat în Drive (folderul DIiH_App_Fisiere/Backup). Registrul tău nu se modifică. Pentru restaurare, deschizi copia și iei din ea tabul sau rândurile de care ai nevoie.</p>
@@ -2040,7 +2039,7 @@
           </div>
 
           <div class="flex space-x-2">
-            <button onclick="openInventoryItemModal(null)" class="flex-1 bg-violet-800 hover:bg-violet-700 text-white font-bold py-2.5 rounded-xl transition">➕ Adaugă Obiect Nou</button>
+            <button onclick="openInventoryItemModal(null)" class="b-pri flex-1 bg-violet-800 hover:bg-violet-700 text-white font-bold py-2.5 rounded-xl transition">+ Adaugă Obiect Nou</button>
             <button onclick="openInventoryConfigModal()" class="px-3 bg-darkbg border border-bordercol hover:border-violet-500 text-slate-300 hover:text-white rounded-xl text-xs font-bold transition flex items-center space-x-1" title="Gestionează Categoriile și Spațiile de Depozitare">
               <span>⚙️</span>
               <span>Categorii & Spații</span>
@@ -2151,7 +2150,7 @@
 
       <!-- 2 Subtaburi Psaltire & Rânduială (Calendar Bife scos în v24.46) -->
       <div class="flex items-center space-x-1 border-b border-bordercol pb-1.5 shrink-0">
-        <button onclick="setPsaltireModalSubtab('randuiala')" id="btnPsaltModal_randuiala" class="flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-rose-900 text-rose-100 text-center transition">📖 Catisma & Pomelnic</button>
+        <button onclick="setPsaltireModalSubtab('randuiala')" id="btnPsaltModal_randuiala" class="flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-cyan-900 text-cyan-200 text-center transition">📖 Catisma & Pomelnic</button>
         <button onclick="setPsaltireModalSubtab('rugaciune')" id="btnPsaltModal_rugaciune" class="flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-darkbg text-slate-400 hover:text-white border border-bordercol text-center transition">🕊️ Rugăciune Neam</button>
       </div>
       
@@ -2166,7 +2165,7 @@
         <div class="p-3 bg-darkbg border border-bordercol rounded-xl space-y-2">
           <div class="flex items-center justify-between border-b border-bordercol pb-1">
             <span class="font-bold text-emerald-400 uppercase text-[11px]">📿 Pomenirea Grupului pentru Catisma Zilei:</span>
-            <button onclick="printPsaltireGrupAltarPDF()" class="text-[10px] bg-amber-950 border border-amber-800 text-amber-200 px-2 py-0.5 rounded font-bold">⛪ Tipar Altar</button>
+            <button onclick="printPsaltireGrupAltarPDF()" class="b-sec text-[10px] bg-amber-950 border border-amber-800 text-amber-200 px-2 py-0.5 rounded font-bold">⛪ Tipar Altar</button>
           </div>
 
           <!-- Selector Pomenire Grup Psaltire (Rotație zilnică) -->
@@ -2191,7 +2190,7 @@
           <div id="modalPsaltireDailyRoster" class="space-y-1 max-h-56 overflow-y-auto divide-y divide-bordercol/30 pr-1 text-[11px]"></div>
         </div>
 
-        <a id="externalDoxologiaBtn" href="#" target="_blank" class="w-full bg-rose-900 hover:bg-rose-800 border border-rose-700 text-white font-medium text-xs py-2.5 rounded-xl flex items-center justify-center space-x-2 transition">
+        <a id="externalDoxologiaBtn" href="#" target="_blank" class="b-sec w-full bg-rose-900 hover:bg-rose-800 border border-rose-700 text-white font-medium text-xs py-2.5 rounded-xl flex items-center justify-center space-x-2 transition">
           <span>📖 Deschide Textul Liturgic pe Doxologia.ro</span>
           <span>↗</span>
         </a>
@@ -2247,7 +2246,7 @@
           </p>
 
           <div class="pt-2 font-sans">
-            <button onclick="markRanduialaItemToday('rugaciune', true); showToast('✓ Rugăciunea pentru Neam a fost consemnată pentru astăzi!');" class="w-full bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 font-bold py-2.5 rounded-xl text-xs active:scale-95 transition flex items-center justify-center space-x-1.5 shadow-md">
+            <button onclick="markRanduialaItemToday('rugaciune', true); showToast('✓ Rugăciunea pentru Neam a fost consemnată pentru astăzi!');" class="b-sec w-full bg-amber-950 hover:bg-amber-900 border border-amber-700 text-amber-200 font-bold py-2.5 rounded-xl text-xs active:scale-95 transition flex items-center justify-center space-x-1.5 shadow-md">
               <span>🕊️</span>
               <span>Am rostit Rugăciunea pentru Neam astăzi</span>
             </button>
@@ -2278,7 +2277,7 @@
               <button onclick="navRanduialaToToday()" class="text-[9px] px-1.5 py-0.5 bg-cardbg border border-bordercol rounded text-rose-300">Azi</button>
             </div>
             <div class="flex space-x-1">
-              <button onclick="setRanduialaView('calendar')" id="btnRanduialaView_calendar" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-900 text-rose-100">Grilă Lună</button>
+              <button onclick="setRanduialaView('calendar')" id="btnRanduialaView_calendar" class="px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-900 text-cyan-200">Grilă Lună</button>
               <button onclick="setRanduialaView('3days')" id="btnRanduialaView_3days" class="px-2 py-1 rounded-lg text-[10px] bg-cardbg text-slate-400 border border-bordercol">3 Zile</button>
               <button onclick="setRanduialaView('week')" id="btnRanduialaView_week" class="px-2 py-1 rounded-lg text-[10px] bg-cardbg text-slate-400 border border-bordercol">1 Săpt.</button>
             </div>
@@ -2335,7 +2334,7 @@
         </label>
       </div>
       <div class="pt-2 flex space-x-2">
-        <button onclick="savePsaltirePerson()" class="flex-1 bg-rose-900 hover:bg-rose-800 text-white font-bold py-2 rounded-xl">💾 Salvează în Sheet</button>
+        <button onclick="savePsaltirePerson()" class="b-pri flex-1 bg-rose-900 hover:bg-rose-800 text-white font-bold py-2 rounded-xl">💾 Salvează în Sheet</button>
         <button onclick="closePsaltireModal()" class="bg-slate-800 text-slate-300 px-3 py-2 rounded-xl">Închide</button>
       </div>
     </div>
@@ -2431,7 +2430,7 @@
       </div>
 
       <div class="pt-3 flex space-x-2">
-        <button id="toggleEditBtn" onclick="toggleEditMode()" class="flex-1 bg-cyan-900 border border-cyan-700 py-2.5 rounded-xl font-medium text-xs text-cyan-200">✏️ Editează Persoană</button>
+        <button id="toggleEditBtn" onclick="toggleEditMode()" class="b-sec flex-1 bg-cyan-900 border border-cyan-700 py-2.5 rounded-xl font-medium text-xs text-cyan-200">✏️ Editează Persoană</button>
         <button onclick="closePersonModal()" class="flex-1 bg-slate-800 border border-bordercol py-2.5 rounded-xl font-medium text-xs text-white">Închide</button>
       </div>
     </div>
@@ -2556,7 +2555,7 @@
       </div>
 
       <div class="flex flex-wrap gap-1.5" id="reportPeriodButtons">
-        <button onclick="setSchoolReportPeriod('month')" data-period="month" class="report-period-btn px-2.5 py-1 rounded-lg bg-violet-900 text-violet-200 border border-violet-700 font-medium">Luna aceasta</button>
+        <button onclick="setSchoolReportPeriod('month')" data-period="month" class="report-period-btn px-2.5 py-1 rounded-lg bg-cyan-900 text-cyan-200 border border-cyan-700 font-medium">Luna aceasta</button>
         <button onclick="setSchoolReportPeriod('lastMonth')" data-period="lastMonth" class="report-period-btn px-2.5 py-1 rounded-lg bg-darkbg border border-bordercol text-slate-400">Luna trecută</button>
         <button onclick="setSchoolReportPeriod('last30')" data-period="last30" class="report-period-btn px-2.5 py-1 rounded-lg bg-darkbg border border-bordercol text-slate-400">Ultimele 30 zile</button>
         <button onclick="setSchoolReportPeriod('schoolYear')" data-period="schoolYear" class="report-period-btn px-2.5 py-1 rounded-lg bg-darkbg border border-bordercol text-slate-400">Anul școlar</button>
@@ -2578,8 +2577,8 @@
       <div id="schoolReportContent" class="space-y-3 pt-2"></div>
 
       <div class="grid grid-cols-2 gap-2 pt-2 border-t border-bordercol">
-        <button onclick="exportSchoolReportCsv()" class="py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 font-bold hover:bg-emerald-800">⬇️ Export CSV (Excel)</button>
-        <button onclick="printSchoolReport()" class="py-2 rounded-xl bg-violet-900 border border-violet-700 text-violet-100 font-bold hover:bg-violet-800">🖨️ PDF / Tipărire</button>
+        <button onclick="exportSchoolReportCsv()" class="b-sec py-2 rounded-xl bg-emerald-900 border border-emerald-700 text-emerald-100 font-bold hover:bg-emerald-800">⬇️ Export CSV (Excel)</button>
+        <button onclick="printSchoolReport()" class="b-sec py-2 rounded-xl bg-violet-900 border border-violet-700 text-violet-100 font-bold hover:bg-violet-800">🖨️ PDF / Tipărire</button>
       </div>
     </div>
   </div>
@@ -2645,10 +2644,10 @@
 
       <!-- Butoane Acțiuni -->
       <div class="pt-2 flex items-center justify-between border-t border-bordercol space-x-2">
-        <button id="btnInvDetailEdit" class="flex-1 py-2.5 bg-cyan-900 hover:bg-cyan-800 border border-cyan-700 text-cyan-100 font-bold rounded-xl transition flex items-center justify-center space-x-1">
+        <button id="btnInvDetailEdit" class="b-sec flex-1 py-2.5 bg-cyan-900 hover:bg-cyan-800 border border-cyan-700 text-cyan-100 font-bold rounded-xl transition flex items-center justify-center space-x-1">
           <span>✏️</span><span>Editează</span>
         </button>
-        <button id="btnInvDetailMove" class="flex-1 py-2.5 bg-violet-900 hover:bg-violet-800 border border-violet-700 text-violet-100 font-bold rounded-xl transition flex items-center justify-center space-x-1">
+        <button id="btnInvDetailMove" class="b-sec flex-1 py-2.5 bg-violet-900 hover:bg-violet-800 border border-violet-700 text-violet-100 font-bold rounded-xl transition flex items-center justify-center space-x-1">
           <span>📦</span><span>Mută</span>
         </button>
         <button onclick="closeInventoryDetailModal()" class="px-4 py-2.5 bg-slate-800 hover:bg-slate-700 text-white rounded-xl font-medium transition">
@@ -2727,8 +2726,8 @@
       </div>
 
       <div class="pt-2 flex space-x-2">
-        <button onclick="saveInventoryItem()" class="flex-1 bg-violet-700 hover:bg-violet-600 text-white font-bold py-2.5 rounded-xl">💾 Salvează</button>
-        <button id="btnDeleteInventoryItem" onclick="deleteInventoryItem()" class="hidden bg-rose-950 border border-rose-700 text-rose-200 px-3 py-2.5 rounded-xl">🗑️</button>
+        <button onclick="saveInventoryItem()" class="b-pri flex-1 bg-violet-700 hover:bg-violet-600 text-white font-bold py-2.5 rounded-xl">💾 Salvează</button>
+        <button id="btnDeleteInventoryItem" onclick="deleteInventoryItem()" class="b-per hidden bg-rose-950 border border-rose-700 text-rose-200 px-3 py-2.5 rounded-xl">🗑️</button>
       </div>
     </div>
   </div>
@@ -2741,7 +2740,7 @@
       <p class="text-slate-400">Spațiu curent: <span id="inventoryMoveCurrentSpace" class="text-violet-300 font-bold"></span></p>
       <input type="text" id="inventoryMoveNewSpace" list="inventorySpaceList" placeholder="Spațiu nou" class="w-full bg-darkbg border border-bordercol rounded-lg p-2 text-white">
       <div class="flex space-x-2 pt-1">
-        <button onclick="confirmMoveInventoryItem()" class="flex-1 bg-violet-700 hover:bg-violet-600 text-white font-bold py-2 rounded-xl">✔ Confirmă Mutarea</button>
+        <button onclick="confirmMoveInventoryItem()" class="b-pri flex-1 bg-violet-700 hover:bg-violet-600 text-white font-bold py-2 rounded-xl">✔ Confirmă Mutarea</button>
         <button onclick="closeInventoryMoveModal()" class="bg-slate-800 text-slate-300 px-3 py-2 rounded-xl">Anulează</button>
       </div>
     </div>
@@ -2763,7 +2762,7 @@
         <span class="font-bold text-violet-300 block uppercase text-[11px]">📁 Categorii Obiecte:</span>
         <div class="flex space-x-1.5">
           <input type="text" id="newInvCustomCategoryInput" placeholder="Adaugă o categorie nouă..." class="flex-1 bg-cardbg border border-bordercol rounded-lg px-2.5 py-1.5 text-white text-xs">
-          <button onclick="addCustomInventoryCategory()" class="px-3 bg-violet-800 hover:bg-violet-700 text-white rounded-lg font-bold">➕ Adaugă</button>
+          <button onclick="addCustomInventoryCategory()" class="b-pri px-3 bg-violet-800 hover:bg-violet-700 text-white rounded-lg font-bold">+ Adaugă</button>
         </div>
         <div id="inventoryCategoriesManageList" class="flex flex-wrap gap-1.5 pt-1 max-h-36 overflow-y-auto"></div>
       </div>
@@ -2773,7 +2772,7 @@
         <span class="font-bold text-cyan-300 block uppercase text-[11px]">📍 Spații de Depozitare:</span>
         <div class="flex space-x-1.5">
           <input type="text" id="newInvCustomSpaceInput" placeholder="Adaugă un spațiu nou..." class="flex-1 bg-cardbg border border-bordercol rounded-lg px-2.5 py-1.5 text-white text-xs">
-          <button onclick="addCustomInventorySpace()" class="px-3 bg-cyan-800 hover:bg-cyan-700 text-white rounded-lg font-bold">➕ Adaugă</button>
+          <button onclick="addCustomInventorySpace()" class="b-pri px-3 bg-cyan-800 hover:bg-cyan-700 text-white rounded-lg font-bold">+ Adaugă</button>
         </div>
         <div id="inventorySpacesManageList" class="flex flex-wrap gap-1.5 pt-1 max-h-36 overflow-y-auto"></div>
       </div>
@@ -2797,7 +2796,7 @@
         <div class="google-signin-slot flex justify-center"></div>
         <div class="flex items-center gap-1.5">
           <input id="authPairCodeModal" type="text" autocomplete="off" maxlength="8" placeholder="sau cod de la administrator" class="flex-1 min-w-0 bg-cardbg border border-bordercol rounded-lg p-2 text-white text-xs uppercase tracking-widest">
-          <button onclick="loginWithPairCode('authPairCodeModal')" class="shrink-0 text-[11px] px-2.5 py-2 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">Conectează</button>
+          <button onclick="loginWithPairCode('authPairCodeModal')" class="b-pri shrink-0 text-[11px] px-2.5 py-2 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">Conectează</button>
         </div>
       </div>
 
@@ -2830,7 +2829,7 @@
         }
       };
     })();
-    const APP_VERSION = "v25.3";
+    const APP_VERSION = "v25.4";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -3318,7 +3317,7 @@
           <div class="google-signin-slot flex justify-center"></div>
           <div class="flex items-center gap-1.5">
             <input id="authPairCodeSettings" type="text" autocomplete="off" maxlength="8" placeholder="sau cod de la administrator" class="flex-1 min-w-0 bg-darkbg border border-bordercol rounded-lg p-1.5 text-white text-xs uppercase tracking-widest">
-            <button onclick="loginWithPairCode('authPairCodeSettings')" class="shrink-0 text-[11px] px-2.5 py-1.5 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">Conectează</button>
+            <button onclick="loginWithPairCode('authPairCodeSettings')" class="b-pri shrink-0 text-[11px] px-2.5 py-1.5 bg-cyan-800 hover:bg-cyan-700 text-white font-bold rounded-lg">Conectează</button>
           </div>`;
       }
       renderGoogleButtons();
@@ -3433,7 +3432,7 @@
       schoolReportPeriod = period;
       document.querySelectorAll('#reportPeriodButtons .report-period-btn').forEach(b => {
         const on = b.dataset.period === period;
-        b.className = `report-period-btn px-2.5 py-1 rounded-lg ${on ? 'bg-violet-900 text-violet-200 border border-violet-700 font-medium' : 'bg-darkbg border border-bordercol text-slate-400'}`;
+        b.className = `report-period-btn px-2.5 py-1 rounded-lg ${on ? 'bg-cyan-900 text-cyan-200 border border-cyan-700 font-medium' : 'bg-darkbg border border-bordercol text-slate-400'}`;
       });
       document.getElementById('reportCustomRange').classList.toggle('hidden', period !== 'custom');
       renderSchoolReport();
@@ -3848,7 +3847,7 @@
             <button data-email="${escapeHtmlText(p.email)}" onclick="createPairCodeFor(this.dataset.email)" class="text-[10px] px-2 py-1 bg-slate-800 border border-bordercol text-slate-200 rounded-lg">🔑 Cod de asociere</button>
             <button data-email="${escapeHtmlText(p.email)}" onclick="adminScripturaAction(this.dataset.email, 'adminResetScriptura')" class="text-[10px] px-2 py-1 bg-slate-800 border border-bordercol text-slate-200 rounded-lg">📖 Resetează Scriptura</button>
             <button data-email="${escapeHtmlText(p.email)}" onclick="adminScripturaAction(this.dataset.email, 'adminRestoreScriptura')" class="text-[10px] px-2 py-1 bg-slate-800 border border-bordercol text-slate-200 rounded-lg">↩ Restaurează Scriptura</button>
-            ${p.sesiuniActive > 0 ? `<button data-email="${escapeHtmlText(p.email)}" onclick="revokeSessionsFor(this.dataset.email)" class="text-[10px] px-2 py-1 bg-rose-950 border border-rose-800 text-rose-200 rounded-lg">⛔ Închide sesiunile</button>` : ''}
+            ${p.sesiuniActive > 0 ? `<button data-email="${escapeHtmlText(p.email)}" onclick="revokeSessionsFor(this.dataset.email)" class="b-per text-[10px] px-2 py-1 bg-rose-950 border border-rose-800 text-rose-200 rounded-lg">⛔ Închide sesiunile</button>` : ''}
           </div>
         </div>`).join('');
     }
@@ -4165,7 +4164,7 @@
       document.getElementById('gzManagerText').value = '';
       document.getElementById('gzManagerAutor').value = '';
       document.getElementById('gzManagerTema').value = '';
-      document.getElementById('gzManagerSaveBtn').textContent = '➕ Adaugă';
+      document.getElementById('gzManagerSaveBtn').textContent = '+ Adaugă';
     }
     function startEditGandulZilei(id) {
       const item = allGandulZilei.find(g => g.id === id);
@@ -4340,12 +4339,6 @@
       renderGoogleButtons();
       document.getElementById('userLoginModal')?.classList.remove('hidden');
       setTimeout(() => { if (passIn) passIn.focus(); }, 150);
-    }
-
-    function onLoginUserChange() {
-      const sel = document.getElementById('loginUserSelect');
-      const title = document.getElementById('userLoginModalTitle');
-      if (sel && title) title.textContent = `Autentificare: ${sel.value}`;
     }
 
     function executeUserSwitch(selectedUser) {
@@ -5394,8 +5387,8 @@
           <details class="bg-cardbg border ${problems ? 'border-amber-700/70' : 'border-bordercol'} rounded-xl px-3 py-2 text-[11px]">
             <summary class="cursor-pointer select-none font-semibold ${problems ? 'text-amber-300' : 'text-slate-400'}">🔎 Verificare: ${problems} ${problems === 1 ? 'problemă' : 'probleme'}${issues.length > problems ? `, ${issues.length - problems} de confirmat` : ''}</summary>
             <div class="space-y-1 pt-2">
-              ${fixable ? `<button onclick="autoFixSchoolOverlaps()" class="w-full my-1 text-[11px] bg-cyan-900 border border-cyan-700 text-cyan-100 px-2 py-1.5 rounded-lg font-bold">⏰ Mută automat suprapunerile în intervale libere (${fixable})</button>` : ''}
-              ${canConfirm && infoIds.length > 1 ? `<button onclick='confirmSchoolSpecialWeekAct(${JSON.stringify(infoIds)})' class="w-full my-1 text-[11px] bg-emerald-900 border border-emerald-700 text-emerald-100 px-2 py-1.5 rounded-lg font-bold">✓ Toate au loc (${infoIds.length})</button>` : ''}
+              ${fixable ? `<button onclick="autoFixSchoolOverlaps()" class="b-sec w-full my-1 text-[11px] bg-cyan-900 border border-cyan-700 text-cyan-100 px-2 py-1.5 rounded-lg font-bold">⏰ Mută automat suprapunerile în intervale libere (${fixable})</button>` : ''}
+              ${canConfirm && infoIds.length > 1 ? `<button onclick='confirmSchoolSpecialWeekAct(${JSON.stringify(infoIds)})' class="b-sec w-full my-1 text-[11px] bg-emerald-900 border border-emerald-700 text-emerald-100 px-2 py-1.5 rounded-lg font-bold">✓ Toate au loc (${infoIds.length})</button>` : ''}
               ${issues.map(i => `<div class="flex items-start gap-2"><p onclick="${i.date ? `jumpToSchoolDate('${i.date}')` : ''}" class="flex-1 ${i.date ? 'cursor-pointer hover:underline' : ''} ${i.info ? 'text-slate-400' : 'text-amber-200'}">${i.info ? 'ℹ️' : '⚠️'} ${escapeHtmlText(i.text)}</p>${i.info && i.actId && canConfirm ? `<button onclick="event.stopPropagation(); confirmSchoolSpecialWeekAct('${escapeHtmlText(i.actId).replace(/'/g, '&#39;')}')" class="shrink-0 text-[10px] bg-emerald-900/60 border border-emerald-700 text-emerald-200 px-2 py-0.5 rounded-lg">✓ Are loc</button>` : ''}</div>`).join('')}
             </div>
           </details>`;
@@ -5819,17 +5812,12 @@
       document.body.appendChild(script);
     }
 
-    function clearDiagnosticLog() {
-      systemDiagnosticsLog = [];
-      const con = document.getElementById('liveLogConsole');
-      if (con) con.innerHTML = '<p class="text-slate-500 italic">> Consola curățată.</p>';
-    }
-
     function displayCurrentDate() {
       const now = new Date();
-      const options = { weekday: 'long', day: 'numeric', month: 'long', year: 'numeric' };
-      const str = now.toLocaleDateString('ro-RO', options);
-      document.getElementById('todayDateLabel').textContent = str.charAt(0).toUpperCase() + str.slice(1);
+      const str = now.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' });
+      const label = document.getElementById('todayDateLabel');
+      label.textContent = str.charAt(0).toUpperCase() + str.slice(1);
+      label.title = `${label.textContent} ${now.getFullYear()}`;
     }
 
     function calculateTodayPsaltire() {
@@ -5865,7 +5853,7 @@
         if (view) view.classList.toggle('hidden', id !== subtabId);
         if (btn) {
           if (id === subtabId) {
-            btn.className = "flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-rose-900 text-rose-100 text-center transition";
+            btn.className = "flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-cyan-900 text-cyan-200 text-center transition";
           } else {
             btn.className = "flex-1 py-1.5 px-1 rounded-xl text-[11px] font-bold bg-darkbg text-slate-400 hover:text-white border border-bordercol text-center transition";
           }
@@ -5959,7 +5947,7 @@
         const btn = document.getElementById(`btnRanduialaView_${m}`);
         if (btn) {
           if (m === viewMode) {
-            btn.className = "px-2 py-1 rounded-lg text-[10px] font-bold bg-rose-900 text-rose-100";
+            btn.className = "px-2 py-1 rounded-lg text-[10px] font-bold bg-cyan-900 text-cyan-200";
           } else {
             btn.className = "px-2 py-1 rounded-lg text-[10px] bg-cardbg text-slate-400 border border-bordercol";
           }
@@ -6272,7 +6260,16 @@
       if (subId === 'admin') { loadAdminProfiles(); loadAdminBackupStatus(); }
       if (subId === 'setari') renderAuthPanels();
       if (subId === 'info') renderInfoVersion();
+      const btnId = { 'psaltire-grup': 'btnSubPsaltire', notificari: 'btnSubNotif', widget: 'btnSubWidget', setari: 'btnSubSetari', admin: 'btnSubAdmin', info: 'btnSubInfo', notebiblia: 'btnSubNoteBiblia', inventar: 'btnSubInventar' }[subId];
+      document.querySelectorAll('.more-menu-grid > button').forEach(b => b.classList.toggle('is-active', b.id === btnId));
     }
+    // Apăsarea unei dale din „Mai multe” duce direct la conținutul ei, care e sub meniu
+    document.addEventListener('click', e => {
+      const tile = e.target.closest && e.target.closest('.more-menu-grid > button[onclick^="switchSubTab"]');
+      if (!tile) return;
+      const open = document.querySelector('.subtab-content:not(.hidden)');
+      if (open) window.scrollTo({ top: open.getBoundingClientRect().top + window.scrollY - 76, behavior: 'smooth' });
+    });
 
     function renderInfoVersion() {
       const line = document.getElementById('infoVersionLine');
@@ -7263,7 +7260,7 @@
             <label class="text-[10px] text-slate-400 block">URL sursă</label>
             <input id="noteBibliaEditUrl_${n.rowId}" type="text" value="${n.derventUrl || ''}" class="w-full bg-cardbg border border-bordercol rounded-lg p-1.5 text-white text-xs">
             <div class="flex space-x-1.5 pt-1">
-              <button onclick="saveEditNoteBiblia(${n.rowId})" class="flex-1 bg-cyan-800 hover:bg-cyan-700 text-white font-bold py-1.5 rounded-lg">💾 Salvează</button>
+              <button onclick="saveEditNoteBiblia(${n.rowId})" class="b-pri flex-1 bg-cyan-800 hover:bg-cyan-700 text-white font-bold py-1.5 rounded-lg">💾 Salvează</button>
               <button onclick="cancelEditNoteBiblia()" class="flex-1 bg-slate-800 border border-bordercol text-slate-300 py-1.5 rounded-lg">Anulează</button>
             </div>
           </div>
@@ -9211,7 +9208,7 @@
                   <span class="font-bold text-white block">${smp.title} (${smp.child} - ${smp.institution})</span>
                   <span class="text-[10px] text-slate-400">Prezentă în <strong>${grp.dates.size}</strong> din cele ${activeDays.length} zile selectate • ${smp.hours}h • ${smp.total} Lei [${smp.paymentStatus}]</span>
                 </div>
-                <button onclick="startEditSchoolActivity('${smp.id}', true)" class="px-2.5 py-1 bg-amber-900 border border-amber-700 text-amber-200 rounded text-[11px] font-bold hover:bg-amber-800 transition whitespace-nowrap">
+                <button onclick="startEditSchoolActivity('${smp.id}', true)" class="b-sec px-2.5 py-1 bg-amber-900 border border-amber-700 text-amber-200 rounded text-[11px] font-bold hover:bg-amber-800 transition whitespace-nowrap">
                   ✏️ Editează la calup
                 </button>
               </div>
@@ -9315,7 +9312,7 @@
       document.getElementById('btnCancelSchoolEdit').classList.add('hidden');
       document.getElementById('btnBulkApplySchoolAct').classList.add('hidden');
       document.getElementById('btnSaveSchoolAct').textContent = "💾 Salvează Activitate";
-      document.getElementById('schoolFormTitle').textContent = "➕ Adaugă / Editează Activitate";
+      document.getElementById('schoolFormTitle').textContent = "+ Adaugă / Editează Activitate";
       document.getElementById('schoolActTitle').value = '';
       document.getElementById('schoolStartHour').value = '08:00';
       document.getElementById('schoolEndHour').value = '16:00';
@@ -9585,7 +9582,7 @@
       document.getElementById('temaSubject').value = '';
       document.getElementById('temaGivenDate').value = localDateStr();
       document.getElementById('temaDueDate').value = temaAddDays(1);
-      document.getElementById('temaFormTitle').textContent = '➕ Temă nouă';
+      document.getElementById('temaFormTitle').textContent = '+ Temă nouă';
       document.getElementById('btnSaveTema').textContent = '💾 Salvează Tema';
       document.getElementById('btnCancelTemaEdit').classList.add('hidden');
     }
@@ -10153,7 +10150,7 @@
       const p = id ? sabGet(id) : {};
       const box = document.getElementById('profilFormBox');
       box.innerHTML = `${sabDatalists()}
-        <p class="font-bold text-violet-200">${id ? '✏️ Editează profilul' : '➕ Profil nou de copil'}</p>
+        <p class="font-bold text-violet-200">${id ? '✏️ Editează profilul' : '+ Profil nou de copil'}</p>
         <div class="grid grid-cols-2 gap-2">
           <div><label class="${SAB_LBL}">Copil</label><input id="profCopil" list="sabCopilList" value="${sabEsc(p.copil || '')}" placeholder="Prenume" class="${SAB_IN}"></div>
           <div><label class="${SAB_LBL}">Instituție</label><input id="profInst" list="sabInstList" value="${sabEsc(p.institutie || '')}" placeholder="Școala / club" class="${SAB_IN}"></div>
@@ -10165,7 +10162,7 @@
         </div>
         ${sabTimeFields('prof', p)}
         <div class="flex gap-2">
-          <button onclick="saveProfilForm()" class="flex-1 bg-violet-700 text-white font-bold py-2 rounded-xl">💾 Salvează profilul</button>
+          <button onclick="saveProfilForm()" class="b-pri flex-1 bg-violet-700 text-white font-bold py-2 rounded-xl">💾 Salvează profilul</button>
           <button onclick="closeSabForms()" class="px-3 py-2 bg-slate-800 text-slate-300 rounded-xl">Renunță</button>
         </div>`;
       box.classList.remove('hidden');
@@ -10198,7 +10195,7 @@
       const profs = sabProfiles();
       const box = document.getElementById('sablonFormBox');
       box.innerHTML = `${sabDatalists()}
-        <p class="font-bold text-cyan-200">${id ? '✏️ Editează șablonul' : '➕ Șablon nou de plată recurentă'}</p>
+        <p class="font-bold text-cyan-200">${id ? '✏️ Editează șablonul' : '+ Șablon nou de plată recurentă'}</p>
         <div><label class="${SAB_LBL}">Nume (rămâne la fel mereu)</label><input id="sabNume" value="${sabEsc(s.nume || '')}" placeholder="ex. Semi, Catering, Engleză" class="${SAB_IN}"></div>
         <div><label class="${SAB_LBL}">Profil copil</label><select id="sabProfil" onchange="onSablonProfilChange()" class="${SAB_IN}">${sabOptions(profs.map(p => [p.id, sabProfilLabel(p)]), s.profilId || '', '— fără profil (scriu copilul) —')}</select></div>
         <div class="grid grid-cols-2 gap-2">
@@ -10220,7 +10217,7 @@
           <div><label class="${SAB_LBL}">Valabil de la</label><input type="date" id="sabValabil" value="${sabEsc((preset && preset.valabilDeLa) || localDateStr())}" class="${SAB_IN}"></div>
         </div>`}
         <div class="flex gap-2">
-          <button onclick="saveSablonForm()" class="flex-1 bg-cyan-700 text-white font-bold py-2 rounded-xl">💾 Salvează șablonul</button>
+          <button onclick="saveSablonForm()" class="b-pri flex-1 bg-cyan-700 text-white font-bold py-2 rounded-xl">💾 Salvează șablonul</button>
           <button onclick="closeSabForms()" class="px-3 py-2 bg-slate-800 text-slate-300 rounded-xl">Renunță</button>
         </div>`;
       box.classList.remove('hidden');
@@ -10399,8 +10396,8 @@
       if (next && (!cur || next.valabilDeLa !== cur.valabilDeLa)) h += `<p class="text-[11px] text-amber-300">⏭️ ${sabFmtLei(next.tarif)} de la ${sabFmtDate(next.valabilDeLa)}</p>`;
       h += `<p class="text-[10px] text-slate-500">${acts.length} activități în calendar · ${sabFmtLei(sum)} în total</p>
         <div class="flex flex-wrap gap-1.5">
-          <button onclick="useSablonInForm('${sabEsc(s.id)}')" class="text-[11px] px-2 py-1 rounded-lg bg-cyan-900 text-cyan-100 font-bold">📅 Folosește</button>
-          <button onclick="toggleSablonPanel('${sabEsc(s.id)}','pret')" class="text-[11px] px-2 py-1 rounded-lg bg-emerald-900 text-emerald-100 font-bold">💲 Preț nou</button>
+          <button onclick="useSablonInForm('${sabEsc(s.id)}')" class="b-sec text-[11px] px-2 py-1 rounded-lg bg-cyan-900 text-cyan-100 font-bold">📅 Folosește</button>
+          <button onclick="toggleSablonPanel('${sabEsc(s.id)}','pret')" class="b-sec text-[11px] px-2 py-1 rounded-lg bg-emerald-900 text-emerald-100 font-bold">💲 Preț nou</button>
           <button onclick="toggleSablonPanel('${sabEsc(s.id)}','istoric')" class="text-[11px] px-2 py-1 rounded-lg bg-cardbg border border-bordercol text-slate-200">📜 Istoric (${list.length})</button>
           <button onclick="openSablonForm('${sabEsc(s.id)}')" class="text-[11px] px-2 py-1 rounded-lg bg-cardbg border border-bordercol text-slate-200">✏️</button>
           <button onclick="setSablonActiv('${sabEsc(s.id)}', false)" class="text-[11px] px-2 py-1 rounded-lg bg-cardbg border border-bordercol text-slate-400" title="Arhivează">🗄️</button>
@@ -10440,7 +10437,7 @@
           <p class="text-[11px] text-slate-400 truncate">${sabEsc(p.tipPlata || 'Pe oră')}${p.ore ? ' · ' + sabEsc(p.ore) + ' h' : ''}${p.oraStart ? ' · ' + sabEsc(p.oraStart) + (p.oraSfarsit ? '–' + sabEsc(p.oraSfarsit) : '') : ''}${n ? ' · ' + n + ' șabloane' : ''}</p>
         </div>
         <div class="flex gap-1.5 shrink-0">
-          <button onclick="openSablonForm(null, {profilId:'${sabEsc(p.id)}'})" class="text-[11px] px-2 py-1 rounded-lg bg-cyan-900 text-cyan-100" title="Șablon nou pentru acest profil">➕🔁</button>
+          <button onclick="openSablonForm(null, {profilId:'${sabEsc(p.id)}'})" class="b-sec text-[11px] px-2 py-1 rounded-lg bg-cyan-900 text-cyan-100" title="Șablon nou pentru acest profil">+ 🔁</button>
           <button onclick="openProfilForm('${sabEsc(p.id)}')" class="text-[11px] px-2 py-1 rounded-lg bg-cardbg border border-bordercol text-slate-200">✏️</button>
           <button onclick="setSablonActiv('${sabEsc(p.id)}', false)" class="text-[11px] px-2 py-1 rounded-lg bg-cardbg border border-bordercol text-slate-400" title="Arhivează">🗄️</button>
         </div>
@@ -10530,7 +10527,7 @@
           : `🔁 <b>${sabEsc(sg.titlu)}</b> — ${sabEsc(who)} <span class="text-slate-500">(${sg.count} activități${sg.hist.length ? '; ' + sg.hist.map(h => sabFmtLei(h.tarif) + ' din ' + sabFmtDate(h.valabilDeLa)).join(', ') : ''})</span>`;
         return `<div class="flex items-center justify-between gap-2 p-2 bg-darkbg border border-bordercol rounded-lg">
           <p class="min-w-0 text-[11px] text-slate-200 leading-snug">${detail}</p>
-          <button onclick="acceptSabSuggestion(${i})" class="shrink-0 text-[11px] px-2 py-1 rounded-lg bg-amber-800 text-white font-bold">${sg.kind === 'profil' ? 'Creează profil' : 'Creează șablon'}</button>
+          <button onclick="acceptSabSuggestion(${i})" class="b-pri shrink-0 text-[11px] px-2 py-1 rounded-lg bg-amber-800 text-white font-bold">${sg.kind === 'profil' ? 'Creează profil' : 'Creează șablon'}</button>
         </div>`;
       }).join('');
 
@@ -10643,7 +10640,7 @@
           class="w-full bg-darkbg border border-bordercol rounded-lg p-2 text-white text-lg text-center tracking-[0.35em]">
         ${opts.error ? `<p class="text-[11px] text-rose-400">${escapeHtmlText(opts.error)}</p>` : ''}
         <label class="flex items-center gap-2 text-[11px] text-slate-300"><input type="checkbox" id="adsTfaTrust" checked> Ține minte serverul, să nu mai ceară cod</label>
-        <button id="btnAdsTfaVerify" onclick="adservioTfaVerifyNow()" class="w-full bg-indigo-800 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl text-xs">Trimite codul</button>
+        <button id="btnAdsTfaVerify" onclick="adservioTfaVerifyNow()" class="b-pri w-full bg-indigo-800 hover:bg-indigo-700 text-white font-bold py-2 rounded-xl text-xs">Trimite codul</button>
         <div class="flex flex-wrap gap-x-3 gap-y-1 items-center">
           ${cur && cur.type !== '3' ? `<button onclick="adservioTfaResend()" class="text-[10px] underline text-slate-400">Nu a venit codul? Cere alt cod</button>` : ''}
           ${others}
@@ -11483,7 +11480,7 @@
       const opts = shopStoreOptions();
       if (keep && !opts.includes(keep)) opts.push(keep);
       sel.innerHTML = opts.map(m => `<option value="${escapeHtmlText(m)}" style="color:${shopStoreColor(m)}">● ${escapeHtmlText(m)}</option>`).join('')
-        + (sel.id === 'shopMagazin' ? '<option value="__nou__">➕ Alt magazin…</option>' : '');
+        + (sel.id === 'shopMagazin' ? '<option value="__nou__">+ Alt magazin…</option>' : '');
       sel.value = opts.includes(keep) ? keep : defVal;
       sel.style.borderColor = shopStoreColor(sel.value);
       sel.style.color = shopStoreColor(sel.value);
@@ -11563,7 +11560,7 @@
             <div class="bg-cardbg rounded-xl p-3 space-y-2 overflow-hidden" style="border:1px solid ${sc}55;border-left:5px solid ${sc};background:linear-gradient(90deg, ${sc}1f, transparent 60%)">
               <div class="flex items-center justify-between pb-1" style="border-bottom:1px solid ${sc}44">
                 <span class="text-xs font-bold" style="color:${sc}">🏪 ${escapeHtmlText(magazin)} <span class="text-slate-400 font-normal">(${groups[magazin].length})</span></span>
-                <button onclick="markWholeStoreCompleted('${magazin}')" class="text-[10px] bg-emerald-950 border border-emerald-800 text-emerald-300 px-2 py-0.5 rounded-lg hover:bg-emerald-900">Bifează tot magazinul</button>
+                <button onclick="markWholeStoreCompleted('${magazin}')" class="b-sec text-[10px] bg-emerald-950 border border-emerald-800 text-emerald-300 px-2 py-0.5 rounded-lg hover:bg-emerald-900">Bifează tot magazinul</button>
               </div>
               <div class="space-y-1.5">
                 ${groups[magazin].map(item => {
@@ -12346,7 +12343,7 @@
       ["1. Cler", "1. Cler (D)", "1.2. Cler", "1.3. Cler", "1.4. Cler", "1.5. Cler", "2. Familie", "2.1. Familie", "2.2. Familie", "2.3. Familie", "2.4. Familie", "3. Nași", "4. Fini", "5. Verișori", "6. Unchi / Mătuși", "7. Nepoți de verișori", "8. Alte rude", "9. Prieteni, apropiați", "9.1. Colegi muncă", "9.2. Vecini", "9.4. Profesori, învățători", "9.5. Cunoscuți și alte suflete întâlnite", "9.6. Pomelnic de suflet", "9.7. Categorii"].forEach(g => grads.add(g));
       allPeople.forEach(p => { if (p.grad && p.grad.trim()) grads.add(p.grad.trim()); });
       const sorted = Array.from(grads).sort();
-      const opts = `<option value="">-- Alege Grad --</option>` + sorted.map(g => `<option value="${g}">${g}</option>`).join('') + `<option value="__custom__">➕ Alt grad (scrie manual)...</option>`;
+      const opts = `<option value="">-- Alege Grad --</option>` + sorted.map(g => `<option value="${g}">${g}</option>`).join('') + `<option value="__custom__">+ Alt grad (scrie manual)...</option>`;
       const edSel = document.getElementById('editGradSelect');
       if (edSel) edSel.innerHTML = opts;
       const nwSel = document.getElementById('newGradSelect');
@@ -14617,9 +14614,9 @@
     });
   </script>
   <script src="./apk.js?v=25.0"></script>
-  <script src="./familie.js?v=25.0"></script>
+  <script src="./familie.js?v=25.4"></script>
   <script src="./rugaciuni-texte.js?v=24.48"></script>
-  <script src="./rugaciuni.js?v=24.48"></script>
+  <script src="./rugaciuni.js?v=25.4"></script>
   <script src="./autoscroll.js?v=24.60"></script>
 </body>
 </html>
