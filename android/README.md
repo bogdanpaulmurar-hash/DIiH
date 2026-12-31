@@ -1,6 +1,6 @@
 # DIiH — aplicația Android
 
-WebView pe pagina live (`Config.APP_URL`) + notificări programate, verificare în fundal, 11 widgeturi.
+WebView pe pagina live (`Config.APP_URL`) + notificări programate, verificare în fundal, 12 widgeturi.
 Pagina se actualizează singură; un APK nou e nevoie doar când se schimbă codul din acest folder.
 
 ## Build

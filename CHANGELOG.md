@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v26.0 — 2026-12-31 — Plan de citire 2027–2028, calendarul zilnic și widget nou
+
+Frontend (`index.html`, `familie.js`, `apk.js`, `plan-citire.js` nou, `sw.js`), backend (`_Familie.gs`, `_API.gs` doar versiunea) și APK 1.1.0. **Necesită deploy** în Apps Script pentru `_Familie.gs` și `_API.gs` (fără el merge tot; se schimbă doar cum citește serverul referința Apostolului și Evangheliei).
+- **Citire Sf. Scriptură → Plan de Citire:** două planuri noi, „În ritmul Bisericii 2027” și „2028” (Pr. Costin Butnar / Suflet Transilvan), zi cu zi, cu sărbătoarea, Evanghelia duminicii și ziua din Roata Psaltirii. 2028 are aceleași capitole, potrivite după Paștile din 16 aprilie.
+- **Calendarul zilnic (Sfinții zilei):** Apostolul și Evanghelia apar și în modul scurt, cu referința (nu începutul textului); glasul săptămânii; lectura zilei din plan, cu „Am citit”.
+- **Aplicația Android 1.1.0:** widget nou „Calendarul zilei” (sfinți, post, glas, Apostol, Evanghelie, lectura din plan).
+
 ## v25.5 — 2026-12-26 — Ziua nouă apare singură
 
 Doar frontend (`index.html`, `sw.js`). Nu necesită deploy în Apps Script.

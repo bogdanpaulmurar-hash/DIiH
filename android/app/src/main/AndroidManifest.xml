@@ -80,7 +80,11 @@
             </intent-filter>
         </receiver>
 
-        <!-- Cele 11 widgeturi (câte unul pentru fiecare chenar din „Astăzi”) -->
+        <!-- Cele 12 widgeturi (câte unul pentru fiecare chenar din „Astăzi”) -->
+        <receiver android:name=".widget.SfintiWidget" android:exported="false" android:label="@string/w_sfinti">
+            <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
+            <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_sfinti" />
+        </receiver>
         <receiver android:name=".widget.PsaltireWidget" android:exported="false" android:label="@string/w_psaltire">
             <intent-filter><action android:name="android.appwidget.action.APPWIDGET_UPDATE" /></intent-filter>
             <meta-data android:name="android.appwidget.provider" android:resource="@xml/widget_psaltire" />

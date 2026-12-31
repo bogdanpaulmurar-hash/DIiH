@@ -2829,7 +2829,7 @@
         }
       };
     })();
-    const APP_VERSION = "v25.5";
+    const APP_VERSION = "v26.0";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -4764,7 +4764,7 @@
     }
 
     // Fișierele aplicației, reîncărcate direct de pe server (ocolind cache-ul HTTP al browserului, 10 min pe GitHub Pages)
-    const APP_SHELL_FILES = ['./', './index.html', './stil.css', './fonts/inter-latin.woff2', './fonts/inter-ro.woff2', './apk.js', './familie.js', './rugaciuni-texte.js', './rugaciuni.js', './autoscroll.js', './concordante.js', './sw.js', './manifest.json', './adservio-marcaj.js'];
+    const APP_SHELL_FILES = ['./', './index.html', './stil.css', './fonts/inter-latin.woff2', './fonts/inter-ro.woff2', './apk.js', './familie.js', './rugaciuni-texte.js', './rugaciuni.js', './autoscroll.js', './concordante.js', './plan-citire.js', './sw.js', './manifest.json', './adservio-marcaj.js'];
 
     // Curăță cache-ul aplicației și aduce ultima versiune publicată. localStorage (date, cont, setări) rămâne.
     async function forceCleanStorageAndReload() {
@@ -12688,7 +12688,11 @@
         const nx = getNextConcChapter(readMap);
         if (nx) return nx;
       }
-      const positions = (typeof allModelCitire !== 'undefined' && allModelCitire.length && !isConcModel(activeModelId)) ? getModelCitirePositions(activeModelId) : [];
+      if (getPlanZile(activeModelId)) {
+        const nx = getNextPlanChapter(activeModelId, readMap);
+        if (nx) return nx;
+      }
+      const positions = (typeof allModelCitire !== 'undefined' && allModelCitire.length && !isConcModel(activeModelId) && !getPlanZile(activeModelId)) ? getModelCitirePositions(activeModelId) : [];
       for (const p of positions) {
         for (const n of p.carteCanonica) {
           const b = nameMap[n];
@@ -13325,6 +13329,119 @@
         `<p class="text-[9px] text-slate-500 pt-1">Legături: ? = așezare după cronologie sau tradiție (de verificat). Numerotarea e cea din Biblia Anania (BVA, Septuaginta). Textul se deschide în biblia.dervent.ro.</p>`;
     }
 
+    // ====== PLANURI PE ZILELE ANULUI (v26.0) — date în plan-citire.js ======
+    // O poziție = o zi a anului. E bifată când toate capitolele zilei sunt citite (aceeași evidență ca restul Scripturii).
+    const planZileCache = {};
+    let planViewStart = null;
+    let planViewCount = 14;
+
+    function getPlanZile(id) { return (window.PLANURI_CITIRE || []).find(p => p.id === id) || null; }
+    function planZiIndex(d) { return Math.round((Date.UTC(d.getFullYear(), d.getMonth(), d.getDate()) - Date.UTC(d.getFullYear(), 0, 1)) / 86400000); }
+    function getPlanParsed(id) {
+      if (planZileCache[id]) return planZileCache[id];
+      const plan = getPlanZile(id);
+      const byAbbr = {};
+      getAllScripturaBooks().forEach(b => { byAbbr[b.abbr] = b; });
+      return (planZileCache[id] = plan.zile.map((z, i) => ({
+        idx: i, data: new Date(plan.an, 0, 1 + i), ecou: z[1], rp: z[2],
+        lecturi: z[0].split('|').map(s => {
+          const m = s.match(/^(.*) (\d+)(?:-(\d+))?$/);
+          return m && byAbbr[m[1]] ? { book: byAbbr[m[1]], from: +m[2], to: +(m[3] || m[2]) } : null;
+        }).filter(Boolean)
+      })));
+    }
+    function getPlanZilePositions(id) {
+      return getPlanParsed(id).map(z => ({ rowId: `${id}:${z.idx}`, modelId: id, pozitie: z.idx + 1, carteCanonica: z.lecturi.map(l => l.book.name), zi: z }));
+    }
+    function isPlanZiDone(z, readMap) {
+      return z.lecturi.every(l => {
+        for (let c = l.from; c <= l.to; c++) if (!isScripturaCapRead(readMap, l.book.abbr, c)) return false;
+        return true;
+      });
+    }
+    function planLecturiText(z) { return z.lecturi.map(l => `${l.book.abbr} ${l.from}${l.to > l.from ? '–' + l.to : ''}`).join(', '); }
+    // Ziua de azi în plan (0 dacă anul planului nu a început, ultima dacă s-a încheiat)
+    function planAziIndex(id) {
+      const plan = getPlanZile(id), azi = new Date(), n = plan.zile.length;
+      if (azi.getFullYear() < plan.an) return 0;
+      return azi.getFullYear() > plan.an ? n - 1 : planZiIndex(azi);
+    }
+    // Următorul capitol: întâi lectura de azi, apoi zilele următoare, apoi cele rămase în urmă
+    function getNextPlanChapter(id, readMap) {
+      const zile = getPlanParsed(id), start = planAziIndex(id);
+      for (let k = 0; k < zile.length; k++) {
+        for (const l of zile[(start + k) % zile.length].lecturi) {
+          for (let c = l.from; c <= l.to; c++) {
+            if (!isScripturaCapRead(readMap, l.book.abbr, c)) return { book: l.book, cap: c, key: `${l.book.abbr}_${c}`, completed: false };
+          }
+        }
+      }
+      return null;
+    }
+    function setPlanZiRead(z, val) {
+      const readMap = getScripturaReadMap();
+      z.lecturi.forEach(l => { for (let c = l.from; c <= l.to; c++) setScripturaCapRead(readMap, l.book.abbr, c, val); });
+      saveScripturaReadMap(readMap);
+      if (val && typeof markRanduialaItemToday === 'function') markRanduialaItemToday('scriptura', true);
+      updateScripturaDisplays();
+      renderModelCitirePanel();
+    }
+    function togglePlanZi(id, idx, checked) {
+      const z = getPlanParsed(id)[idx];
+      if (!z) return;
+      if (checked) { setPlanZiRead(z, true); return; }
+      renderModelCitirePanel();
+      showGenericConfirm(`Debifezi ${planLecturiText(z)}? Capitolele vor fi marcate ca necitite.`, () => setPlanZiRead(z, false), 'Debifezi ziua?', 'Debifează');
+    }
+    function renderPlanZile(listEl, positions, readMap) {
+      const id = positions[0].modelId;
+      const azi = planAziIndex(id), esteAnul = new Date().getFullYear() === getPlanZile(id).an;
+      const start = Math.min(planViewStart === null ? azi : planViewStart, positions.length - 1);
+      const end = Math.min(positions.length, start + planViewCount);
+      const rows = positions.slice(start, end).map(p => {
+        const z = p.zi;
+        const data = z.data.toLocaleDateString('ro-RO', { weekday: 'short', day: 'numeric', month: 'short' });
+        const linkuri = z.lecturi.map(l => `<a href="${ananiaUrlForBook(l.book, l.from)}" target="_blank" rel="noopener noreferrer" class="text-[11px] text-sky-300">📖 ${l.book.abbr} ${l.from}</a>`).join(' ');
+        return `
+        <div class="p-2 bg-darkbg rounded-xl border ${p.bifat ? 'border-emerald-700' : (esteAnul && z.idx === azi ? 'border-amber-600' : 'border-bordercol')} space-y-1">
+          <label class="flex items-start space-x-2 cursor-pointer">
+            <input type="checkbox" onchange="togglePlanZi('${id}', ${z.idx}, this.checked)" ${p.bifat ? 'checked' : ''} class="rounded text-violet-500 focus:ring-0 shrink-0 mt-0.5">
+            <span class="flex-1">
+              <span class="block text-[10px] ${z.data.getDay() === 0 ? 'text-red-300' : 'text-slate-400'}">${data}${esteAnul && z.idx === azi ? ' · azi' : ''}${z.rp ? ` · RP ${z.rp}` : ''}</span>
+              <span class="block text-xs ${p.bifat ? 'text-emerald-200' : 'text-white'}">${planLecturiText(z)}</span>
+              ${z.ecou ? `<span class="block text-[10px] text-amber-300">${escapeHtmlText(z.ecou)}</span>` : ''}
+            </span>
+          </label>
+          <div class="flex flex-wrap gap-x-3 pl-6">${linkuri}</div>
+        </div>`;
+      }).join('');
+      listEl.innerHTML =
+        (start > 0 ? `<button onclick="planMaiDevreme(${start})" class="w-full text-[11px] text-slate-400 py-1">↑ Arată zilele de dinainte</button>` : '') +
+        rows +
+        (end < positions.length ? `<button onclick="planMaiMult()" class="w-full text-[11px] text-cyan-300 py-1.5 border border-bordercol rounded-xl">Arată încă 14 zile</button>` : '') +
+        `<p class="text-[9px] text-slate-500 pt-1">Plan: Pr. Costin Butnar / Suflet Transilvan${id === 'biserica-2028' ? ' · 2028: potrivire după Paștile din 16 aprilie' : ''}. RP = ziua din Roata Psaltirii.</p>`;
+    }
+    function planMaiMult() { planViewCount += 14; renderModelCitirePanel(); }
+    function planMaiDevreme(start) { planViewStart = Math.max(0, start - 14); planViewCount += 14; renderModelCitirePanel(); }
+
+    // Lectura de azi pentru calendarul zilnic și widget: planul activ, dacă e pe anul curent, altfel planul anului
+    function planCitireAzi() {
+      if (!hasNotifAccessModule('scriptura')) return null;
+      const an = new Date().getFullYear();
+      const activ = getPlanZile(getActiveModelCitireId());
+      const plan = activ && activ.an === an ? activ : (window.PLANURI_CITIRE || []).find(p => p.an === an);
+      if (!plan) return null;
+      const z = getPlanParsed(plan.id)[planZiIndex(new Date())];
+      if (!z) return null;
+      const readMap = getScripturaReadMap();
+      const prima = z.lecturi.find(l => { for (let c = l.from; c <= l.to; c++) if (!isScripturaCapRead(readMap, l.book.abbr, c)) return true; return false; }) || z.lecturi[0];
+      return { id: plan.id, lecturi: planLecturiText(z), ecou: z.ecou, rp: z.rp, gata: isPlanZiDone(z, readMap), url: prima ? ananiaUrlForBook(prima.book, prima.from) : '' };
+    }
+    function planCitireBifeazaAzi() {
+      const info = planCitireAzi();
+      if (info) setPlanZiRead(getPlanParsed(info.id)[planZiIndex(new Date())], true);
+    }
+
     // ====== PLAN DE CITIRE PE MODEL (ModelCitire) — Secțiunile 4-5 ======
     // Progresul pe model e sursa de adevăr în Sheet (ModelCitire.Bifat), deci e cross-device.
     // La bifarea unei poziții, se marchează "write-through" toate capitolele cărților acelei poziții
@@ -13346,6 +13463,8 @@
       const list = Object.values(byId);
       // Modelul cu concordanțe vine din concordante.js (nu din Sheet) și apare în aceeași listă
       if (window.CONCORDANTE_MODEL) list.push({ modelId: window.CONCORDANTE_MODEL.id, modelNume: window.CONCORDANTE_MODEL.nume, activ: true });
+      // Planurile pe zile ale anului vin din plan-citire.js
+      (window.PLANURI_CITIRE || []).forEach(p => list.push({ modelId: p.id, modelNume: p.nume, activ: true }));
       return list;
     }
 
@@ -13359,6 +13478,8 @@
 
     function setActiveModelCitire(modelId) {
       scripturaState.modelActiv = modelId;
+      planViewStart = null;
+      planViewCount = 14;
       localStorage.setItem('diih_scriptura_state', JSON.stringify(scripturaState));
       scheduleScripturaPush({ modelActiv: modelId });
       renderModelCitirePanel();
@@ -13367,6 +13488,7 @@
 
     function getModelCitirePositions(modelId) {
       if (isConcModel(modelId)) return getConcPositions();
+      if (getPlanZile(modelId)) return getPlanZilePositions(modelId);
       return allModelCitire.filter(p => p.modelId === modelId).sort((a, b) => a.pozitie - b.pozitie);
     }
 
@@ -13388,6 +13510,7 @@
     // O poziție din model e bifată când toate capitolele tuturor cărților ei sunt citite (în orice model)
     function isModelPositionDone(p, readMap) {
       if (p.conc) return isConcPositionDone(p.conc, readMap);
+      if (p.zi) return isPlanZiDone(p.zi, readMap);
       const nameMap = getCanonicNameToAbbrMap();
       const books = p.carteCanonica.map(n => nameMap[n]).filter(Boolean);
       return books.length > 0 && books.every(b => {
@@ -13438,6 +13561,7 @@
       if (barEl) barEl.style.width = `${positions.length ? (doneCount / positions.length * 100) : 0}%`;
 
       if (isConcModel(activeId)) { renderConcPositions(listEl, positions, readMap); return; }
+      if (getPlanZile(activeId)) { renderPlanZile(listEl, positions, readMap); return; }
       const nameMapCnt = getCanonicNameToAbbrMap();
       listEl.innerHTML = positions.map(p => {
         let capsTot = 0, capsRead = 0;
@@ -13521,6 +13645,7 @@
       });
       const percent = ((totalRead / totalCapsCount) * 100).toFixed(1);
       const next = getNextScripturaChapter();
+      if (window.famDox && famDox.redraw) famDox.redraw();
 
       const badge = document.getElementById('scripturaTotalProgressBadge');
       if (badge) badge.textContent = `${totalRead} / ${totalCapsCount} cap.`;
@@ -14627,16 +14752,17 @@
 
   </script>
   <script src="./concordante.js?v=24.57"></script>
+  <script src="./plan-citire.js?v=26.0"></script>
   <script>
     if (typeof renderModelCitirePanel === 'function') { try { renderModelCitirePanel(); } catch (e) {} }
     // Bifele din Scriptură nu mai mută pagina: poziția de derulare rămâne unde ai apăsat
-    ['advanceScripturaProgress', 'toggleScripturaChapter', 'setBookAllChapters', 'toggleConcMain', 'toggleConcRef', 'toggleModelCitirePozitie'].forEach(n => {
+    ['advanceScripturaProgress', 'toggleScripturaChapter', 'setBookAllChapters', 'toggleConcMain', 'toggleConcRef', 'toggleModelCitirePozitie', 'togglePlanZi'].forEach(n => {
       const f = window[n];
       if (typeof f === 'function') window[n] = function () { const a = arguments, self = this; return keepScroll(() => f.apply(self, a)); };
     });
   </script>
-  <script src="./apk.js?v=25.0"></script>
-  <script src="./familie.js?v=25.5"></script>
+  <script src="./apk.js?v=26.0"></script>
+  <script src="./familie.js?v=26.0"></script>
   <script src="./rugaciuni-texte.js?v=24.48"></script>
   <script src="./rugaciuni.js?v=25.5"></script>
   <script src="./autoscroll.js?v=24.60"></script>

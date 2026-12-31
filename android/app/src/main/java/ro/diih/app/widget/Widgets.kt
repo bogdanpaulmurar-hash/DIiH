@@ -31,6 +31,7 @@ import kotlin.random.Random
  */
 object Widgets {
     val PROVIDERS: Map<Class<out BaseWidget>, String> = linkedMapOf(
+        SfintiWidget::class.java to "sfinti",
         PsaltireWidget::class.java to "psaltire",
         BibliaWidget::class.java to "biblia360",
         ScripturaWidget::class.java to "scriptura",
@@ -178,6 +179,7 @@ object Widgets {
     }
 
     private fun titleRes(key: String): Int = when (key) {
+        "sfinti" -> R.string.w_sfinti
         "psaltire" -> R.string.w_psaltire; "biblia360" -> R.string.w_biblia360; "scriptura" -> R.string.w_scriptura
         "anniversaries" -> R.string.w_anniversaries; "pomelnic" -> R.string.w_pomelnic; "comasat" -> R.string.w_comasat
         "school" -> R.string.w_school; "shopping" -> R.string.w_shopping; "notite" -> R.string.w_notite
@@ -249,6 +251,7 @@ abstract class BaseWidget(private val key: String) : AppWidgetProvider() {
     }
 }
 
+class SfintiWidget : BaseWidget("sfinti")
 class PsaltireWidget : BaseWidget("psaltire")
 class BibliaWidget : BaseWidget("biblia360")
 class ScripturaWidget : BaseWidget("scriptura")

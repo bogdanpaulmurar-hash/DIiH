@@ -16,6 +16,7 @@ Aplicația familiei (PWA): Astăzi, Pomelnic, Calendar, Notițe, Cumpărături, 
   - modulele: `// ======` (ex. ADSERVIO, ȘCOALĂ → SUBTAB-URI + TEME, NOTIȚE PER PROFIL, CALENDARUL ANULUI ȘCOLAR);
   - apoi deschide doar porțiunea găsită.
 - `concordante.js` — datele modelului de citire „Cronologic-paralel cu concordanțe” (poziții, referințe, sursă, nivel); id-urile referințelor nu se reordonează
+- `plan-citire.js` — planurile pe zile 2027–2028 (GENERAT: `python3 tools/plan/genereaza.py`; sursele în `tools/plan/`)
 - `familie.js` (remindere/familie, Ecran pornit), `adservio-marcaj.js`, `sw.js` (service worker), `manifest*.json`, `icons/`
 - `stil.css` — GENERAT din clasele Tailwind folosite în pagină + `tools/css/tema.css`. **După orice clasă nouă în HTML/JS rulează `bash tools/css/construieste.sh`** (altfel clasa nu are efect); `… verifica` spune dacă e la zi. Fonturile sunt în `fonts/`. Nu se mai folosește CDN-ul Tailwind. Butoane noi: `b-pri` (acțiunea principală), `b-sec` (secundară), `b-per` (ștergere); selectat = `bg-cyan-900 text-cyan-200`
 - `apk.js` — puntea cu aplicația Android (activă doar dacă există `window.DIiHAndroid`): plan de notificări, conținut widgeturi, acțiuni din widgeturi rulate prin funcțiile paginii
