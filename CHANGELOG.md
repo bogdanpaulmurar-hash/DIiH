@@ -1,5 +1,10 @@
 # CHANGELOG — DIiH Hub
 
+## v26.1 — 2026-12-31 — Widgetul „Calendarul zilei”: glasul și zilele până la post
+
+Doar frontend (`familie.js`, `apk.js`, `index.html`, `sw.js`). Fără deploy în Apps Script și fără APK nou.
+- În widget, primele rânduri sunt acum glasul, postul de azi, următoarea zi de post și următorul post mare (ca în aplicație).
+
 ## v26.0 — 2026-12-31 — Plan de citire 2027–2028, calendarul zilnic și widget nou
 
 Frontend (`index.html`, `familie.js`, `apk.js`, `plan-citire.js` nou, `sw.js`), backend (`_Familie.gs`, `_API.gs` doar versiunea) și APK 1.1.0. **Necesită deploy** în Apps Script pentru `_Familie.gs` și `_API.gs` (fără el merge tot; se schimbă doar cum citește serverul referința Apostolului și Evangheliei).
