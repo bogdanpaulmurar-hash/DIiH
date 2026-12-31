@@ -209,9 +209,11 @@
         const c = window.famCalendarZi();
         const rows = [];
         if (c.legal) rows.push({ t: `🔴 Zi liberă — ${c.legal.nume}`, c: '#f87171' });
+        // glasul, postul și zilele rămase stau primele, ca să se vadă și pe un widget mic
+        rows.push({ t: [c.glas ? `🎵 Glasul ${c.glas}` : '', c.post.text].filter(Boolean).join(' • '), c: '#6ee7b7' });
+        c.linii.forEach(l => rows.push({ t: `⏳ ${l}`, c: '#cbd5e1' }));
         c.sfinti.forEach(x => rows.push({ t: `${x.cruce ? '✝ ' : ''}${x.nume}`, c: x.cruce ? '#f87171' : '#ffffff' }));
         if (!c.sfinti.length) rows.push({ t: 'Sfinții zilei apar după sincronizare.', c: '#94a3b8' });
-        rows.push({ t: [c.post.text, c.glas ? `Glasul ${c.glas}` : ''].filter(Boolean).join(' • '), c: '#6ee7b7' });
         if (c.apostol) rows.push({ t: c.apostol.text, s: 'Apostolul zilei', c: '#7dd3fc', a: 'url:' + c.apostol.url });
         if (c.evanghelie) rows.push({ t: c.evanghelie.text, s: 'Evanghelia zilei', c: '#7dd3fc', a: 'url:' + c.evanghelie.url });
         if (c.plan) {

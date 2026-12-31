@@ -682,6 +682,16 @@
   function doxMode() { return LS.get(MODE_KEY(), 'scurt'); }
   function doxSetMode(m) { LS.set(MODE_KEY(), m); doxRender(doxData); }
 
+  // Liniile „⏳” de sub post: aceleași în cardul din Astăzi și în widgetul Android
+  function liniiPost(post, nextPost, mari, scurt) {
+    const linii = [];
+    if (esteZiPost(post)) linii.push('Azi e zi de post.');
+    else if (nextPost) linii.push(`Următoarea zi de post: <b class="text-emerald-300">${fmtZi(nextPost.d)}</b> (în ${nextPost.zile} ${nextPost.zile === 1 ? 'zi' : 'zile'})`);
+    if (mari.acum) linii.push(`Ești în <b class="text-amber-200">${esc(mari.acum.nume.split(' (')[0])}</b>: ziua ${mari.acum.ziua} din ${mari.acum.total}${mari.acum.ramase ? `, mai sunt ${mari.acum.ramase} zile` : ', ultima zi'}`);
+    if (mari.urm && (!scurt || !mari.acum)) linii.push(`${esc(mari.urm.nume.split(' (')[0])}: începe ${fmtZi(mari.urm.start)} (în ${mari.urm.zile} zile)`);
+    return linii;
+  }
+
   function doxRender(d) {
     const card = document.getElementById('famSfintiCard');
     if (!card) return;
@@ -743,11 +753,7 @@
       </div>`;
 
     // Calcul până la următoarea zi de post și următorul post mare
-    const linii = [];
-    if (esteZiPost(post)) linii.push('Azi e zi de post.');
-    else if (nextPost) linii.push(`Următoarea zi de post: <b class="text-emerald-300">${fmtZi(nextPost.d)}</b> (în ${nextPost.zile} ${nextPost.zile === 1 ? 'zi' : 'zile'})`);
-    if (mari.acum) linii.push(`Ești în <b class="text-amber-200">${esc(mari.acum.nume.split(' (')[0])}</b>: ziua ${mari.acum.ziua} din ${mari.acum.total}${mari.acum.ramase ? `, mai sunt ${mari.acum.ramase} zile` : ', ultima zi'}`);
-    if (mari.urm && (!scurt || !mari.acum)) linii.push(`${esc(mari.urm.nume.split(' (')[0])}: începe ${fmtZi(mari.urm.start)} (în ${mari.urm.zile} zile)`);
+    const linii = liniiPost(post, nextPost, mari, scurt);
     h += `<div class="text-[10px] text-slate-400 space-y-0.5">${linii.map(l => `<p>⏳ ${l}</p>`).join('')}</div>`;
 
     if (!scurt) {
@@ -815,6 +821,9 @@
       data: azi.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }),
       sfinti: sfinti.map(x => ({ nume: x.nume.replace(/^\s*[✝†]\)?\s*/, ''), cruce: !!x.cruce })),
       legal: sarbatoareLegala(azi), post: postInfo(azi, !!cruce), glas: glasZi(azi),
+      // text simplu (widgetul nu afișează HTML)
+      linii: liniiPost(postInfo(azi, !!cruce), esteZiPost(postInfo(azi, !!cruce)) ? null : urmatoareaZiPost(azi), stareaPosturilorMari(azi), false)
+        .map(l => { const t = document.createElement('div'); t.innerHTML = l; return t.textContent; }),
       apostol: citire(d && d.apostol), evanghelie: citire(d && d.evanghelie),
       plan: typeof planCitireAzi === 'function' ? planCitireAzi() : null
     };
