@@ -2,6 +2,12 @@
 
 Pașii de test pe versiune (ce faci → ce trebuie să se întâmple). Rezultatele raportate se notează în CHANGELOG.md.
 
+## v26.0 — Plan de citire și calendarul zilnic
+1. Scriptură → Plan de Citire: alege „În ritmul Bisericii 2027”; apare ziua de azi; bifează și vezi procentul.
+2. Astăzi → Sfinții zilei: Apostol, Evanghelie, glas, lectura din plan; „Am citit” o marchează.
+3. APK 1.1.0: instalează peste cea veche, adaugă widgetul „Calendarul zilei”, atinge „✓ Am citit”.
+4. Profil fără drept la Scriptură: nu apare lectura din plan.
+
 ## v25.5 — Ziua nouă
 1. Lasă aplicația deschisă seara, fără să o închizi. Dimineața revino în ea: data, catisma, pomelnicul zilei și sfinții sunt ale zilei curente.
 

@@ -1,5 +1,5 @@
 /**
- * DIiH — Familie.gs (v24.13)
+ * DIiH — Familie.gs (v26.0)
  * Fișier NOU în Apps Script: + lângă „Fișiere” → Script → nume „Familie” → lipești tot conținutul.
  *
  * 1. Calendarul familiei: evenimentele (remindere din notițe, evenimente trimise între membri, sărbători legale)
@@ -342,11 +342,18 @@ function doxologiaZi(fresh) {
     const href = (m[1].match(/href="([^"]+)"/i) || [])[1] || "";
     sfinti.push({ nume: nume, url: famAbs(href), cruce: /^\s*[✝†]/.test(nume) || /\(\+\)/.test(nume) });
   }
+  // Blocul are trei linkuri spre aceeași pagină (titlu, început de text, referință): păstrăm referința „Ap. …” / „Ev. …”
   const citire = label => {
     const i = html.indexOf(label, end - 10);
     if (i < 0) return null;
-    const a = html.slice(i, i + 4000).match(/<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/i);
-    return a ? { text: famText(a[2]), url: famAbs(a[1]) } : null;
+    const links = /<a[^>]+href="([^"]+)"[^>]*>([\s\S]*?)<\/a>/gi;
+    const bloc = html.slice(i, i + 6000);
+    let a;
+    while ((a = links.exec(bloc))) {
+      const text = famText(a[2]);
+      if (/^(Ap|Ev)\./.test(text) && text.length < 60) return { text: text, url: famAbs(a[1]) };
+    }
+    return null;
   };
   const out = { data: Utilities.formatDate(new Date(), FAM_TZ, "yyyy-MM-dd"), antet: antet, sfinti: sfinti, apostol: citire("Apostolul zilei"), evanghelie: citire("Evanghelia zilei"), sursa: "https://doxologia.ro/calendarul-zilei" };
   cache.put(key, JSON.stringify(out), 3 * 3600);

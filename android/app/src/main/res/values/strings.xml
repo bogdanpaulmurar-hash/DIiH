@@ -1,6 +1,7 @@
 <?xml version="1.0" encoding="utf-8"?>
 <resources>
     <string name="app_name">DIiH</string>
+    <string name="w_sfinti">Calendarul zilei</string>
     <string name="w_psaltire">Citirea Psaltirii</string>
     <string name="w_biblia360">Biblia 360</string>
     <string name="w_scriptura">Citire Sf. Scriptură</string>

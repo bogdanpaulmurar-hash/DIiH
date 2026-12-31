@@ -656,6 +656,27 @@
   const POST_ICON = { normal: '🍽', harti: '🍖', branza: '🧀', post: '🥗', ulei: '🫒', aspru: '🥖', peste: '🐟', negru: '⚫' };
   window.famPostInfo = postInfo;
 
+  // Glasul săptămânii (Octoih): glasul 1 începe în Duminica Tomii și se schimbă în fiecare duminică.
+  // Din Duminica Floriilor până la sfârșitul Săptămânii Luminate nu se cântă pe glas de săptămână.
+  function glasZi(d) {
+    const nr = x => Date.UTC(x.getFullYear(), x.getMonth(), x.getDate()) / 86400000;
+    const P = pasteOrtodox(d.getFullYear());
+    if (nr(d) >= nr(P) - 7 && nr(d) < nr(P) + 7) return 0;
+    let toma = nr(P) + 7;
+    if (nr(d) < toma) toma = nr(pasteOrtodox(d.getFullYear() - 1)) + 7;
+    return Math.floor((nr(d) - toma) / 7) % 8 + 1;
+  }
+  window.famGlas = glasZi;
+  // „Ap. Iacov 1, 19-27”. Un server mai vechi trimite începutul textului: atunci referința se ia din adresă.
+  function refCitire(c) {
+    if (!c) return '';
+    if (/^(Ap|Ev)\./.test(c.text || '') && c.text.length < 60) return c.text;
+    const s = (c.url || '').split('/').pop().match(/^(ap|ev)-((?:[123]-)?[a-z]+(?:-[a-z]+)*)-(\d+)-([\d-]+)$/i);
+    if (!s) return 'Deschide';
+    const carte = s[2].split('-').map(w => w.charAt(0).toUpperCase() + w.slice(1)).join(' ');
+    return `${s[1] === 'ap' ? 'Ap.' : 'Ev.'} ${carte} ${s[3]}, ${s[4]}`;
+  }
+
   const DOX_KEY = 'diih_doxologia_zi';
   const MODE_KEY = () => 'diih_sfinti_mode_' + (typeof getCurrentLoggedInUser === 'function' ? getCurrentLoggedInUser() : '');
   function doxMode() { return LS.get(MODE_KEY(), 'scurt'); }
@@ -697,11 +718,22 @@
     } else {
       h += `<div class="space-y-1">${sfinti.map((s, i) => `<button onclick="famDox.open(${i})" class="w-full text-left px-2.5 py-1.5 rounded-lg ${s.cruce ? 'bg-red-900/50 border border-red-600 text-red-200 font-bold' : 'bg-darkbg border border-bordercol text-slate-200'} text-[12px] flex items-center justify-between gap-2">
           <span>${s.cruce ? '<span class="text-red-400">✝</span> ' : ''}${esc(curat(s.nume))}</span><span class="text-slate-500">›</span></button>`).join('')}</div>`;
-      const rd = [];
-      if (d.apostol) rd.push(`<button onclick="famDox.openUrl('${esc(d.apostol.url)}')" class="flex-1 px-2 py-1.5 rounded-lg bg-darkbg border border-bordercol text-[11px] text-slate-200 text-left">📖 <b>Apostol</b><br><span class="text-slate-400">${esc(d.apostol.text)}</span></button>`);
-      if (d.evanghelie) rd.push(`<button onclick="famDox.openUrl('${esc(d.evanghelie.url)}')" class="flex-1 px-2 py-1.5 rounded-lg bg-darkbg border border-bordercol text-[11px] text-slate-200 text-left">✠ <b>Evanghelie</b><br><span class="text-slate-400">${esc(d.evanghelie.text)}</span></button>`);
-      if (rd.length) h += `<div class="flex gap-1.5">${rd.join('')}</div>`;
     }
+
+    // Apostolul, Evanghelia, glasul și lectura din planul anului
+    const rd = [];
+    const btn = (icon, titlu, c) => `<button onclick="famDox.openUrl('${esc(c.url)}')" class="flex-1 px-2 py-1.5 rounded-lg bg-darkbg border border-bordercol text-[11px] text-slate-200 text-left">${icon} <b>${titlu}</b><br><span class="text-slate-400">${esc(refCitire(c))}</span></button>`;
+    if (okData && d.apostol) rd.push(btn('📖', 'Apostol', d.apostol));
+    if (okData && d.evanghelie) rd.push(btn('✠', 'Evanghelie', d.evanghelie));
+    if (rd.length) h += `<div class="flex gap-1.5">${rd.join('')}</div>`;
+    const glas = glasZi(azi);
+    if (glas) h += `<p class="text-[11px] text-slate-300">🎵 Glasul ${glas}</p>`;
+    const plan = typeof planCitireAzi === 'function' ? planCitireAzi() : null;
+    if (plan) h += `<div class="flex items-center gap-2 px-2.5 py-1.5 rounded-lg bg-darkbg border ${plan.gata ? 'border-emerald-700' : 'border-bordercol'}">
+        <button onclick="switchTab('scriptura')" class="flex-1 text-left text-[11px]"><b class="text-slate-200">🗺️ Lectura zilei din plan</b><br><span class="text-white">${esc(plan.lecturi)}</span>${plan.ecou ? `<br><span class="text-amber-300 text-[10px]">${esc(plan.ecou)}</span>` : ''}</button>
+        <a href="${esc(plan.url)}" target="_blank" rel="noopener noreferrer" class="shrink-0 text-sm">📖</a>
+        ${plan.gata ? '<span class="shrink-0 text-emerald-300 text-[11px] font-bold">✓ citit</span>' : '<button onclick="planCitireBifeazaAzi()" class="shrink-0 b-pri text-[10px] px-2 py-1 rounded-lg">Am citit</button>'}
+      </div>`;
 
     // Post / dezlegare / sărbătoare
     const postCls = esteZiPost(post) ? 'text-emerald-300' : (post.tip === 'branza' ? 'text-amber-200' : 'text-slate-300');
@@ -729,14 +761,15 @@
       void toate;
     }
     card.innerHTML = h;
+    if (window.DIiHApk) window.DIiHApk.onTodayRendered(); // widgetul Android primește ce s-a schimbat
   }
   let doxData = LS.get(DOX_KEY, null);
   function doxLoad(force) {
     const azi = ymd(new Date());
     doxRender(doxData && doxData.data === azi ? doxData : null);
-    if (!force && doxData && doxData.data === azi && Date.now() - (doxData._t || 0) < 3 * 3600000) return;
-    if (!(typeof getAuthSession === 'function' && getAuthSession())) return;
-    api({ action: 'doxologiaZi' }).then(r => {
+    if (!force && doxData && doxData.data === azi && Date.now() - (doxData._t || 0) < 3 * 3600000) return Promise.resolve();
+    if (!(typeof getAuthSession === 'function' && getAuthSession())) return Promise.resolve();
+    return api({ action: 'doxologiaZi' }).then(r => {
       if (r && Array.isArray(r.sfinti)) {
         doxData = Object.assign(r, { _t: Date.now() });
         LS.set(DOX_KEY, doxData);
@@ -771,7 +804,24 @@
         r.paragrafe.map(p => p.tip === 'titlu' ? `<h3 class="font-bold text-amber-300 pt-2">${esc(p.text)}</h3>` : `<p>${esc(p.text).replace(/\n/g, '<br>')}</p>`).join('');
     }).catch(e => { body.innerHTML = `<p class="text-slate-400 text-xs">${esc(e.message)}</p>`; });
   }
+  // Conținutul „Calendarului zilei” pentru widgetul din aplicația Android
+  window.famCalendarZi = function () {
+    const azi = new Date();
+    const d = doxData && doxData.data === ymd(azi) ? doxData : null;
+    const sfinti = (d && d.sfinti) || [];
+    const cruce = sfinti.find(x => x.cruce);
+    const citire = c => (d && c ? { text: refCitire(c), url: c.url } : null);
+    return {
+      data: azi.toLocaleDateString('ro-RO', { weekday: 'long', day: 'numeric', month: 'long' }),
+      sfinti: sfinti.map(x => ({ nume: x.nume.replace(/^\s*[✝†]\)?\s*/, ''), cruce: !!x.cruce })),
+      legal: sarbatoareLegala(azi), post: postInfo(azi, !!cruce), glas: glasZi(azi),
+      apostol: citire(d && d.apostol), evanghelie: citire(d && d.evanghelie),
+      plan: typeof planCitireAzi === 'function' ? planCitireAzi() : null
+    };
+  };
   window.famDox = {
+    ready: () => doxLoad(false),
+    redraw: () => doxRender(doxData && doxData.data === ymd(new Date()) ? doxData : null),
     open: i => { const s = doxData && doxData.sfinti && doxData.sfinti[i]; if (s) doxModal(s.url || 'https://doxologia.ro/calendarul-zilei', s.nume); },
     openUrl: u => doxModal(u, ''),
     refresh: () => doxLoad(true),

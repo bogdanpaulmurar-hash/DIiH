@@ -203,6 +203,27 @@
     const allowed = id => { try { const m = AUTH_WIDGET_MODULES[id]; return !m || hasMod(m); } catch (e) { return true; } };
     const base = (id, title, link, accent) => ({ title, badge: '', link, accent, allowed: allowed(id), onToday: !vis || vis.includes(id), pages: [{ rows: [] }], page: 0, buttons: [] });
 
+    // Calendarul zilei: sfinți, post, glas, Apostol, Evanghelie și lectura din plan
+    { const w = base('sfinti', 'Calendarul zilei', 'today', '#fcd34d');
+      try {
+        const c = window.famCalendarZi();
+        const rows = [];
+        if (c.legal) rows.push({ t: `🔴 Zi liberă — ${c.legal.nume}`, c: '#f87171' });
+        c.sfinti.forEach(x => rows.push({ t: `${x.cruce ? '✝ ' : ''}${x.nume}`, c: x.cruce ? '#f87171' : '#ffffff' }));
+        if (!c.sfinti.length) rows.push({ t: 'Sfinții zilei apar după sincronizare.', c: '#94a3b8' });
+        rows.push({ t: [c.post.text, c.glas ? `Glasul ${c.glas}` : ''].filter(Boolean).join(' • '), c: '#6ee7b7' });
+        if (c.apostol) rows.push({ t: c.apostol.text, s: 'Apostolul zilei', c: '#7dd3fc', a: 'url:' + c.apostol.url });
+        if (c.evanghelie) rows.push({ t: c.evanghelie.text, s: 'Evanghelia zilei', c: '#7dd3fc', a: 'url:' + c.evanghelie.url });
+        if (c.plan) {
+          rows.push({ t: 'Lectura din plan', c: '#c4b5fd', h: 1 });
+          rows.push({ t: `${c.plan.gata ? '✓ ' : ''}${c.plan.lecturi}`, s: c.plan.ecou, c: c.plan.gata ? '#6ee7b7' : '#ffffff', a: c.plan.url ? 'url:' + c.plan.url : null });
+          w.buttons = (c.plan.gata ? [] : [{ l: '✓ Am citit', a: 'run:plan.read' }]).concat({ l: 'Scriptura', a: 'open:scriptura' });
+        }
+        w.badge = c.data;
+        w.pages[0].rows = rows;
+      } catch (e) { console.warn('APK calendar', e); }
+      W.sfinti = w; }
+
     // Psaltire
     { const w = base('psaltire', 'Citirea Psaltirii', 'psaltire', '#fb7185');
       w.pages[0].rows = [{ t: txt($('psaltireTitle')), s: txt($('psaltireStari')), c: '#ffffff' }];
@@ -374,6 +395,7 @@
   // =====================================================================
   const ACTIONS = {
     'scriptura.advance': () => advanceScripturaProgress(),
+    'plan.read': () => planCitireBifeazaAzi(),
     'shop.bought': a => removeShoppingItem(Number(a.arg)),
     'shop.add': a => {
       const i = $('quickShopInput'), st = $('quickShopStore');
@@ -627,7 +649,10 @@
     onFullSync: () => {
       fullSynced = true; readyResolvers.splice(0).forEach(r => r());
       pushSnapshot(false); pushPlan(false);
-      if (HEADLESS) send('headlessReady');
+      if (!HEADLESS) return;
+      // în fundal așteptăm și sfinții / Apostolul / Evanghelia zilei (cel mult 15 s) înainte de a închide pagina
+      const sfinti = window.famDox ? window.famDox.ready() : Promise.resolve();
+      Promise.race([sfinti, new Promise(r => setTimeout(r, 15000))]).then(() => { pushSnapshot(false); send('headlessReady'); });
     },
     open: openLink,
     run: runAction

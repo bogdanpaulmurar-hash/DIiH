@@ -1,5 +1,5 @@
 // Versiunea din CACHE_NAME = APP_VERSION din index.html (aplicația o citește de aici ca să anunțe „Versiune nouă”).
-const CACHE_NAME = 'diih-cache-v25.5';
+const CACHE_NAME = 'diih-cache-v26.0';
 const ASSETS = [
   './index.html',
   './stil.css',
@@ -11,6 +11,7 @@ const ASSETS = [
   './rugaciuni.js',
   './autoscroll.js',
   './concordante.js',
+  './plan-citire.js',
   './andreea.html',
   './manifest.json',
   './manifest-andreea.json',
