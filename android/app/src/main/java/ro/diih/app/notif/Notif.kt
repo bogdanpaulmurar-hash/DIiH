@@ -25,6 +25,7 @@ object Notif {
         "psaltire" to "Citirea Psaltirii",
         "birth" to "Zile de naștere",
         "death" to "Adormiți / pomenire",
+        "rotatie" to "Pomenire de rotație",
         "individualAnniversary" to "Aniversare pe persoană",
         "school" to "Școală",
         "misc" to "Gânduri și cumpărături",

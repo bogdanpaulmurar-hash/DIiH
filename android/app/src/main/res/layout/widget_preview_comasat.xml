@@ -1,0 +1,13 @@
+<?xml version="1.0" encoding="utf-8"?>
+<!-- Previzualizare statică (selectorul de widgeturi): exemplu fără date reale -->
+<LinearLayout xmlns:android="http://schemas.android.com/apk/res/android"
+    android:layout_width="match_parent"
+    android:layout_height="match_parent"
+    android:background="@drawable/widget_bg"
+    android:orientation="vertical"
+    android:padding="12dp">
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:text="@string/w_comasat" android:textAllCaps="true" android:textColor="#67E8F9" android:textSize="13sp" android:textStyle="bold" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="8dp" android:text="Pomelnic comasat" android:textColor="#E2E8F0" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Vii și adormiți" android:textColor="#CBD5E1" android:textSize="15sp" android:maxLines="1" android:ellipsize="end" />
+    <TextView android:layout_width="match_parent" android:layout_height="wrap_content" android:layout_marginTop="4dp" android:text="Lista zilei" android:textColor="#94A3B8" android:textSize="13sp" android:maxLines="1" android:ellipsize="end" />
+</LinearLayout>

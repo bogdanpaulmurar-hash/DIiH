@@ -1,5 +1,15 @@
 # CHANGELOG — DIiH Hub
 
+## v26.2 — 2027-01-01 — Pomenire de rotație pentru date estimate, widgeturi mai mari și APK 1.2.0
+
+Frontend (`index.html`, `apk.js`, `stil.css`, `sw.js`) și APK nou 1.2.0. **Fără deploy în Apps Script** (nu s-a schimbat niciun `.gs`, nimic în sheet).
+- **Pomenire de rotație:** persoanele cu bifa „aproximativă” la o dată sau fără nicio dată intră într-o rotație de 10 pe zi: 5 vii și 5 adormiți, după „Starea sufletească”. Ordinea e fixă, ziua vine din calendar, deci e la fel pe toate telefoanele. Lista zilei apare în Pomelnic → Pomelnicul zilei.
+- **Notificare:** o singură notificare pe prag, cu cele 10 nume. Ora se alege în Setări → Notificări („Pomenire de rotație”, implicit 08:30) și se poate opri din „Ce notificări primești”.
+- **Data estimată nu mai dă notificare pe ziua ei** (nici „La mulți ani”, nici pomenire pe persoană); persoana e în rotație. Data sigură își păstrează notificarea.
+- **„est.” mic** deasupra persoanei în „Aniversări astăzi”, „Următoarele” și lângă data din listele Pomelnic.
+- **Widget „Calendarul zilei”:** scos butoanele „Am citit” și „Scriptura”; rândul lecturii deschide Scriptura.
+- **APK 1.2.0:** text mai mare în toate widgeturile (implicit 130%, reglabil 100–200% în Setări → Notificări → „Pe acest telefon”); widgeturile noi se adaugă mai mari; previzualizare în selectorul de widgeturi (Android 12+); canal de notificare „Pomenire de rotație”.
+
 ## v26.1 — 2026-12-31 — Widgetul „Calendarul zilei”: glasul și zilele până la post
 
 Doar frontend (`familie.js`, `apk.js`, `index.html`, `sw.js`). Fără deploy în Apps Script și fără APK nou.

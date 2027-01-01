@@ -114,7 +114,7 @@
       return { n, info: CATISME_INFO[n] || {} };
     } catch (e) { return null; }
   }
-  const CAT_LINK = { psaltire: 'psaltire', birth: 'today', death: 'today', school: 'calendar', misc: 'today', individualAnniversary: 'today', note: 'notite', remindere: 'remindere' };
+  const CAT_LINK = { psaltire: 'psaltire', birth: 'today', death: 'today', school: 'calendar', misc: 'today', individualAnniversary: 'today', rotatie: 'pomelnic:astazi', note: 'notite', remindere: 'remindere' };
 
   function buildPlan() {
     const items = [];
@@ -122,6 +122,8 @@
     let cfg = {};
     try { cfg = JSON.parse(localStorage.getItem('diih_notifications_multi') || '{}') || {}; } catch (e) {}
     const title0 = (typeof appTitle !== 'undefined' && appTitle) || 'DIiH';
+    // pomenirea de rotație e pornită implicit, la 08:30, chiar dacă nu s-a salvat încă în Setări
+    if (!Array.isArray(cfg.rotatie)) cfg.rotatie = [{ t: '08:30', m: '🕯️ Pomenirea de rotație a zilei' }];
     for (let i = 0; i < PLAN_DAYS; i++) {
       const day = new Date(); day.setHours(0, 0, 0, 0); day.setDate(day.getDate() + i);
       const dstr = ymd(day);
@@ -134,6 +136,7 @@
           const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm).getTime();
           if (at < now) return;
           let title = `${title0} [${catId.toUpperCase()}]`, body = slot.m || 'Alertă programată';
+          if (catId === 'rotatie') { const rb = window.rotatieNotifBody && window.rotatieNotifBody(day, slot.m); if (!rb) return; title = `${title0} • Pomenire`; body = rb; }
           if (catId === 'psaltire') { const c = catismaFor(day); if (c) title = `${title0} • Catisma ${c.info.roman || ''}`; }
           else if (catId === 'school') {
             try { const n = schoolActivities.filter(a => a.date === dstr).length; if (n) body += ` • ${n} activități programate`; } catch (e) {}
@@ -148,7 +151,7 @@
           const [hh, mm] = ind.time.split(':').map(Number);
           const at = new Date(day.getFullYear(), day.getMonth(), day.getDate(), hh, mm).getTime();
           if (at >= now) {
-            computeTodaysAnniversaries(allPeople, day).forEach(m => {
+            computeTodaysAnniversaries(allPeople, day).filter(m => !m.est).forEach(m => {
               const nume = `${m.person.prenume || ''} ${m.person.nume || ''}`.trim();
               let title, body;
               if (m.type === 'BIRTH') { title = `🎂 La mulți ani, ${nume}!`; body = `Împlinește ${m.age} ani astăzi.`; }
@@ -218,8 +221,8 @@
         if (c.evanghelie) rows.push({ t: c.evanghelie.text, s: 'Evanghelia zilei', c: '#7dd3fc', a: 'url:' + c.evanghelie.url });
         if (c.plan) {
           rows.push({ t: 'Lectura din plan', c: '#c4b5fd', h: 1 });
-          rows.push({ t: `${c.plan.gata ? '✓ ' : ''}${c.plan.lecturi}`, s: c.plan.ecou, c: c.plan.gata ? '#6ee7b7' : '#ffffff', a: c.plan.url ? 'url:' + c.plan.url : null });
-          w.buttons = (c.plan.gata ? [] : [{ l: '✓ Am citit', a: 'run:plan.read' }]).concat({ l: 'Scriptura', a: 'open:scriptura' });
+          rows.push({ t: `${c.plan.gata ? '✓ ' : ''}${c.plan.lecturi}`, s: c.plan.ecou, c: c.plan.gata ? '#6ee7b7' : '#ffffff', a: c.plan.url ? 'url:' + c.plan.url : 'open:scriptura' });
+          // fără butoane în acest widget (v26.2): rândul lecturii deschide Scriptura, bifa „Am citit” rămâne în aplicație
         }
         w.badge = c.data;
         w.pages[0].rows = rows;
@@ -284,6 +287,8 @@
       sect('Vii', '#6ee7b7', 'dailyPomelnicListVii', true);
       sect('Bolnavi', '#fdba74', 'dailyPomelnicListBolnavi', !($('dailyBolnaviBlock') || {}).classList || !$('dailyBolnaviBlock').classList.contains('hidden'));
       sect('Adormiți', '#fcd34d', 'dailyPomelnicListAdormiti', true);
+      sect('Rotație: vii', '#c4b5fd', 'rotatieListVii', true);
+      sect('Rotație: adormiți', '#c4b5fd', 'rotatieListAdormiti', true);
       w.pages[0].rows = rows;
       W.pomelnic = w; }
 
@@ -562,7 +567,7 @@
   // =====================================================================
   const APK_CATS = [
     { id: 'psaltire', label: '📖 Citirea Psaltirii' }, { id: 'birth', label: '🎂 Zile de naștere' }, { id: 'death', label: '† Adormiți / pomenire' },
-    { id: 'individualAnniversary', label: '🎉 Aniversare pe persoană' }, { id: 'school', label: '🎓 Școală' }, { id: 'misc', label: '💡 Gânduri & cumpărături' },
+    { id: 'rotatie', label: '🕯️ Pomenire de rotație' }, { id: 'individualAnniversary', label: '🎉 Aniversare pe persoană' }, { id: 'school', label: '🎓 Școală' }, { id: 'misc', label: '💡 Gânduri & cumpărături' },
     { id: 'note', label: '📝 Remindere din notițe' }, { id: 'shopping', label: '🛒 Produs adăugat de altcineva' },
     { id: 'remindere', label: '⏰ Remindere programate' }, { id: 'familie', label: '🔔 Evenimente și mesaje' }
   ];
@@ -576,7 +581,8 @@
   }
   window.DIiHApkSettings = {
     set: saveCat,
-    all: (key, val) => { const s = {}; APK_CATS.forEach(c => { s[c.id] = Object.assign(catSet(c.id), { [key]: val }); }); nativeInfo.settings = s; send('saveSettings', { settings: s }); renderApkSettings(); },
+    all: (key, val) => { const s = Object.assign({}, nativeInfo.settings || {}); APK_CATS.forEach(c => { s[c.id] = Object.assign(catSet(c.id), { [key]: val }); }); nativeInfo.settings = s; send('saveSettings', { settings: s }); renderApkSettings(); },
+    widgetScale: v => { const s = Object.assign({}, nativeInfo.settings || {}); s._widget = { scale: parseInt(v, 10) || 130 }; nativeInfo.settings = s; send('saveSettings', { settings: s }); renderApkSettings(); try { showToast('Widgeturile s-au actualizat.'); } catch (e) {} },
     test: id => send('notify', { title: '🔔 Test notificare', body: 'Așa arată o notificare din această categorie.', cat: id || 'familie' }),
     perm: () => FakeNotification.requestPermission(),
     exact: () => send('openExactAlarmSettings'),
@@ -606,6 +612,8 @@
         <div class="flex items-center justify-between gap-2"><span>Alarme exacte (la minut)</span><span class="flex items-center gap-1.5">${ok(nativeInfo.exactAlarms, 'Da', 'Nu')}${nativeInfo.exactAlarms ? '' : '<button onclick="DIiHApkSettings.exact()" class="px-2 py-0.5 rounded bg-cyan-900 border border-cyan-700 text-cyan-100 font-bold text-[10px]">Permite</button>'}</span></div>
         <div class="flex items-center justify-between gap-2"><span>Baterie „Fără restricții”</span><span class="flex items-center gap-1.5">${ok(nativeInfo.batteryUnrestricted, 'Da', 'Nu')}${nativeInfo.batteryUnrestricted ? '' : '<button onclick="DIiHApkSettings.battery()" class="px-2 py-0.5 rounded bg-cyan-900 border border-cyan-700 text-cyan-100 font-bold text-[10px]">Setează</button>'}</span></div>
       </div>
+      <div class="flex items-center justify-between gap-2"><span>🔠 Mărimea textului din widgeturi</span>
+        <select onchange="DIiHApkSettings.widgetScale(this.value)" class="bg-darkbg border border-bordercol rounded-lg px-1.5 py-1 text-[11px] text-slate-200">${[[100, 'Mic (100%)'], [115, 'Mediu (115%)'], [130, 'Mare (130%)'], [150, 'Foarte mare (150%)'], [175, 'Uriaș (175%)'], [200, 'Maxim (200%)']].map(o => `<option value="${o[0]}" ${o[0] === (((nativeInfo.settings || {})._widget || {}).scale || 130) ? 'selected' : ''}>${o[1]}</option>`).join('')}</select></div>
       <p class="text-[10px] text-slate-400 leading-relaxed"><b>Persistentă</b> = rămâne în bară și pe ecranul blocat până o atingi sau apeși „Gata”. <b>Ecran blocat</b> = textul se vede fără deblocare (sau doar „Notificare nouă”, dacă alegi discret). <b>Aprinde ecranul</b> = ecranul se aprinde câteva secunde la sosire și se stinge singur (nu consumă baterie).</p>
       <div class="flex flex-wrap gap-1.5">
         <button onclick="DIiHApkSettings.all('persistent',true)" class="px-2 py-1 rounded-lg bg-darkbg border border-bordercol text-slate-200 text-[10px] font-bold">Toate persistente</button>

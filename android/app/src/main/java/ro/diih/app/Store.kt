@@ -84,6 +84,9 @@ class Store(ctx: Context) {
     fun widgetBusy(key: String): String = p.getString("busy_$key", "") ?: ""
     fun setWidgetBusy(key: String, msg: String) = p.edit().putString("busy_$key", msg).apply()
 
+    /** Mărimea textului din widgeturi, în procente (Setări → Notificări → „Pe acest telefon”); implicit 130. */
+    fun widgetScale(): Float = (settings.optJSONObject("_widget")?.optInt("scale", 130) ?: 130).coerceIn(90, 220) / 100f
+
     fun catSetting(cat: String): JSONObject = settings.optJSONObject(cat) ?: JSONObject()
 
     private fun obj(k: String): JSONObject = try { JSONObject(p.getString(k, "{}") ?: "{}") } catch (e: Exception) { JSONObject() }

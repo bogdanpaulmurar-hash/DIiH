@@ -723,6 +723,17 @@
             </div>
             <div id="subpageDailyPomelnicAdormiti" class="space-y-1.5 max-h-60 overflow-y-auto pr-1"></div>
           </div>
+
+          <!-- Pomenire de rotație: date estimate sau lipsă (v26.2) -->
+          <div id="rotatieBlock" class="hidden space-y-1.5 pt-2">
+            <div class="flex items-center justify-between text-xs font-bold text-violet-300 border-b border-violet-950/60 pb-1">
+              <span>🕯️ POMENIRE DE ROTAȚIE</span>
+              <span id="rotatieCount" class="text-[10px] font-mono bg-violet-950 px-2 py-0.5 rounded">0</span>
+            </div>
+            <p id="rotatieInfo" class="text-[10px] text-slate-500"></p>
+            <div id="rotatieListVii" class="space-y-1.5"></div>
+            <div id="rotatieListAdormiti" class="space-y-1.5"></div>
+          </div>
         </div>
       </div>
 
@@ -1600,6 +1611,12 @@
           <div class="p-3 bg-darkbg rounded-xl border border-bordercol space-y-2">
             <span class="font-bold text-amber-300 block">† Zile de Adormire / Pomenire (3 Praguri)</span>
             <div id="notifDeathRows" class="space-y-1.5"></div>
+          </div>
+
+          <div class="p-3 bg-darkbg rounded-xl border border-bordercol space-y-2">
+            <span class="font-bold text-violet-300 block">🕯️ Pomenire de rotație (date estimate sau lipsă)</span>
+            <p class="text-[10px] text-slate-500">O singură notificare pe prag, cu cele 10 persoane ale zilei (5 vii, 5 adormiți), luate dintre cei cu dată estimată sau fără dată. Nu au notificare pe ziua lor.</p>
+            <div id="notifRotatieRows" class="space-y-1.5"></div>
           </div>
 
           <div class="p-3 bg-darkbg rounded-xl border border-violet-800 space-y-2">
@@ -2829,7 +2846,7 @@
         }
       };
     })();
-    const APP_VERSION = "v26.1";
+    const APP_VERSION = "v26.2";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -7610,6 +7627,14 @@
       return parts.join(' • ');
     }
 
+    // v26.2: data estimată (bifa „aproximativă”) apare cu „est.” mic deasupra, în toate listele de aniversări
+    function estTag(est) { return est ? '<span class="block text-[8px] leading-none text-amber-400/90 font-bold uppercase tracking-wider">est.</span>' : ''; }
+    function personDatesHtml(p) {
+      const e = '<sup class="text-[8px] text-amber-400 font-bold">est.</sup> ';
+      const d = p.da ? (p.daAprox ? e : '') + 'd. ' + p.da : '';
+      const n = p.dn ? '• ' + (p.dnAprox ? e : '') + 'n. ' + p.dn : '';
+      return `${d} ${n}`.trim();
+    }
     function computeTodaysAnniversaries(peopleList, refDate) {
       const now = refDate ? new Date(refDate) : new Date();
       const currentDay = now.getDate();
@@ -7625,9 +7650,9 @@
             if (p.stare === 'Adormit' && p.da) {
               const dParts = p.da.split(/[\.\/\-]/);
               const deathYear = (dParts.length === 3) ? parseInt(dParts[2], 10) : null;
-              matches.push({ type: 'BIRTH_DECEASED', person: p, ageWouldBe: currentYear - birthYear, yearsSinceDeath: deathYear ? (currentYear - deathYear) : null });
+              matches.push({ type: 'BIRTH_DECEASED', person: p, est: !!p.dnAprox, ageWouldBe: currentYear - birthYear, yearsSinceDeath: deathYear ? (currentYear - deathYear) : null });
             } else {
-              matches.push({ type: 'BIRTH', person: p, age: currentYear - birthYear });
+              matches.push({ type: 'BIRTH', person: p, est: !!p.dnAprox, age: currentYear - birthYear });
             }
           }
         }
@@ -7640,7 +7665,7 @@
               const bParts = p.dn.split(/[\.\/\-]/);
               if (bParts.length === 3) ageAtDeath = deathYear - parseInt(bParts[2], 10);
             }
-            matches.push({ type: 'DEATH', person: p, years: currentYear - deathYear, ageAtDeath });
+            matches.push({ type: 'DEATH', person: p, est: !!p.daAprox, years: currentYear - deathYear, ageAtDeath });
           }
         }
       });
@@ -7672,11 +7697,11 @@
         const dd = deceased ? parse(p.da) : null;
         if (b) {
           const dt = nextOccurrence(b);
-          if (dt) out.push({ type: deceased ? 'BIRTH_DECEASED' : 'BIRTH', person: p, date: dt, years: b.y ? dt.getFullYear() - b.y : null });
+          if (dt) out.push({ type: deceased ? 'BIRTH_DECEASED' : 'BIRTH', person: p, est: !!p.dnAprox, date: dt, years: b.y ? dt.getFullYear() - b.y : null });
         }
         if (dd) {
           const dt = nextOccurrence(dd);
-          if (dt) out.push({ type: 'DEATH', person: p, date: dt, years: dd.y ? dt.getFullYear() - dd.y : null });
+          if (dt) out.push({ type: 'DEATH', person: p, est: !!p.daAprox, date: dt, years: dd.y ? dt.getFullYear() - dd.y : null });
         }
       });
       out.forEach(x => { x.days = Math.round((x.date - today) / 86400000); });
@@ -7706,7 +7731,7 @@
         return `
           <div onclick="openPersonModal(${x.person.rowId})" class="p-2 rounded-xl bg-slate-900/80 border border-bordercol flex items-center justify-between gap-2 cursor-pointer active:scale-98 transition">
             <div class="min-w-0">
-              <span class="text-xs font-bold ${color} block truncate">${icon} ${name}</span>
+              ${estTag(x.est)}<span class="text-xs font-bold ${color} block truncate">${icon} ${name}</span>
               <p class="text-[11px] text-slate-400">${dateTxt} • ${detail}</p>
             </div>
             <span class="shrink-0 text-[11px] font-bold px-2 py-0.5 rounded-full ${x.days <= 3 ? 'bg-amber-900 text-amber-200' : 'bg-slate-800 text-slate-300'}">${zile(x.days)}</span>
@@ -7742,7 +7767,7 @@
           return `
             <div onclick="openPersonModal(${m.person.rowId})" class="p-2.5 rounded-xl bg-slate-900/80 border border-emerald-900/50 flex items-center justify-between cursor-pointer active:scale-98 transition">
               <div>
-                <span class="text-xs font-bold text-emerald-300">🎂 Naștere: ${m.person.prenume} ${m.person.nume}</span>
+                ${estTag(m.est)}<span class="text-xs font-bold text-emerald-300">🎂 Naștere: ${m.person.prenume} ${m.person.nume}</span>
                 <p class="text-[11px] text-slate-400">Împlinește ${m.age} ani</p>
               </div>
               <span class="text-xs text-slate-500">›</span>
@@ -7751,7 +7776,7 @@
           return `
             <div onclick="openPersonModal(${m.person.rowId})" class="p-2.5 rounded-xl bg-slate-900/80 border border-amber-900/50 flex items-center justify-between cursor-pointer active:scale-98 transition">
               <div>
-                <span class="text-xs font-bold text-amber-300">🕯️ Naștere: ${m.person.prenume} ${m.person.nume}</span>
+                ${estTag(m.est)}<span class="text-xs font-bold text-amber-300">🕯️ Naștere: ${m.person.prenume} ${m.person.nume}</span>
                 <p class="text-[11px] text-slate-400">Ar fi împlinit ${m.ageWouldBe} ani${m.yearsSinceDeath !== null ? ` • adormit de ${m.yearsSinceDeath} ani` : ''}</p>
               </div>
               <span class="text-xs text-slate-500">›</span>
@@ -7760,7 +7785,7 @@
           return `
             <div onclick="openPersonModal(${m.person.rowId})" class="p-2.5 rounded-xl bg-slate-900/80 border border-amber-900/50 flex items-center justify-between cursor-pointer active:scale-98 transition">
               <div>
-                <span class="text-xs font-bold text-amber-300">† Pomenire: ${m.person.prenume} ${m.person.nume}</span>
+                ${estTag(m.est)}<span class="text-xs font-bold text-amber-300">† Pomenire: ${m.person.prenume} ${m.person.nume}</span>
                 <p class="text-[11px] text-slate-400">Adormit de ${m.years} ani${m.ageAtDeath !== null ? ` • adormit la ${m.ageAtDeath} ani` : ''}</p>
               </div>
               <span class="text-xs text-slate-500">›</span>
@@ -7768,6 +7793,54 @@
         }
       }).join('');
     }
+
+    // ====== POMENIRE DE ROTAȚIE PENTRU DATE ESTIMATE SAU LIPSĂ (v26.2) ======
+    // Cine are o dată estimată (bifa „aproximativă”) sau nicio dată nu primește notificare pe ziua aceea:
+    // intră într-o rotație de 10 persoane pe zi (5 vii + 5 adormiți, după „Starea sufletească”). Ordinea e fixă
+    // (după rând), iar ziua aleasă vine din calendar, deci e aceeași pe toate telefoanele și nu se scrie nimic în sheet.
+    const ROTATIE_PE_ZI = 10;
+    function isRotatiePerson(p) {
+      if (!(p.isActivPomelnic === true || p.isActivPomelnic === 'TRUE' || p.isActivPomelnic === 1)) return false;
+      const dn = (p.dn || '').toString().trim(), da = (p.da || '').toString().trim();
+      return !!(p.dnAprox || p.daAprox || (!dn && !da));
+    }
+    function rotatiePentruZi(day) {
+      const d = new Date(day || new Date()); d.setHours(0, 0, 0, 0);
+      const base = new Date(BASE_DATE.getTime()); base.setHours(0, 0, 0, 0);
+      const idx = Math.max(0, Math.round((d.getTime() - base.getTime()) / 86400000));
+      const all = getVisiblePeople().filter(isRotatiePerson).sort((a, b) => (a.rowId || 0) - (b.rowId || 0));
+      const vii = all.filter(p => p.stare !== 'Adormit'), ado = all.filter(p => p.stare === 'Adormit');
+      const half = ROTATIE_PE_ZI / 2;
+      let nV = Math.min(vii.length, half), nA = Math.min(ado.length, half);
+      nV = Math.min(vii.length, ROTATIE_PE_ZI - nA); nA = Math.min(ado.length, ROTATIE_PE_ZI - nV); // dacă una e mai scurtă, cealaltă completează
+      const take = (list, n) => { const out = []; if (!list.length || !n) return out; const st = (idx * n) % list.length; for (let i = 0; i < n; i++) out.push(list[(st + i) % list.length]); return out; };
+      return { vii: take(vii, nV), adormiti: take(ado, nA), totalVii: vii.length, totalAdormiti: ado.length };
+    }
+    window.rotatiePentruZi = rotatiePentruZi;
+    function renderRotatieZi() {
+      const box = document.getElementById('rotatieBlock'); if (!box) return;
+      const r = rotatiePentruZi(new Date());
+      const n = r.vii.length + r.adormiti.length;
+      box.classList.toggle('hidden', n === 0);
+      const row = (p, ico) => `<div onclick="openPersonModal(${p.rowId})" class="py-1.5 px-2 bg-darkbg border border-bordercol/60 rounded-xl flex items-center justify-between cursor-pointer"><div class="truncate pr-2"><span class="text-xs text-white font-bold truncate">${ico} ${escapeHtmlText(getPersonFullName(p))}</span></div>${(p.dnAprox || p.daAprox) ? '<span class="text-[8px] text-amber-400 font-bold uppercase shrink-0">est.</span>' : '<span class="text-[8px] text-slate-500 uppercase shrink-0">fără dată</span>'}</div>`;
+      const c = document.getElementById('rotatieCount'); if (c) c.textContent = `${r.vii.length} vii • ${r.adormiti.length} adormiți`;
+      const lv = document.getElementById('rotatieListVii'), la = document.getElementById('rotatieListAdormiti');
+      if (lv) lv.innerHTML = r.vii.map(p => row(p, '🌱')).join('');
+      if (la) la.innerHTML = r.adormiti.map(p => row(p, '†')).join('');
+      const inf = document.getElementById('rotatieInfo');
+      if (inf) inf.textContent = `Din ${r.totalVii} vii și ${r.totalAdormiti} adormiți cu dată estimată sau fără dată. Se schimbă în fiecare zi.`;
+    }
+    // Textul notificării de rotație: numele celor 10 persoane ale zilei
+    function rotatieNotifBody(day, msg) {
+      const r = rotatiePentruZi(day);
+      const nm = l => l.map(p => getPersonFullName(p)).join(', ');
+      const parts = [];
+      if (r.vii.length) parts.push('Vii: ' + nm(r.vii));
+      if (r.adormiti.length) parts.push('Adormiți: ' + nm(r.adormiti));
+      if (!parts.length) return null;
+      return (msg ? msg + '\n' : '') + parts.join('\n');
+    }
+    window.rotatieNotifBody = rotatieNotifBody;
 
     // 2. POMELNICUL ZILNIC (STANDARDIZAT PE COLOANA C - isActivPomelnic)
     let currentDailyPomelnicVii = [];
@@ -7981,6 +8054,7 @@
         if (cnt) cnt.textContent = currentDailyPomelnicBolnavi.length;
       });
       try { renderPomelnicComasat(); } catch (e) {}
+      try { renderRotatieZi(); } catch (e) {}
     }
 
     // --- CENTRU DE POMENIRE (SUBTABURI POMELNIC) ---
@@ -8294,7 +8368,7 @@
                 <span class="text-[9px] bg-amber-950 border border-amber-800 text-amber-300 px-1.5 py-0.2 rounded font-bold">† Adormit</span>
                 ${(p.grad && !['Viu','Adormit'].includes(p.grad)) ? `<span class="text-[9px] text-slate-400">• ${p.grad}</span>` : ''}
               </div>
-              <p class="text-[10px] text-slate-400 truncate">${p.da ? (p.daAprox ? '~d. ' : 'd. ') + p.da : ''} ${p.dn ? (p.dnAprox ? '• ~n. ' : '• n. ') + p.dn : ''}</p>
+              <p class="text-[10px] text-slate-400 truncate">${personDatesHtml(p)}</p>
               ${ageSummary ? `<p class="text-[10px] text-amber-200 font-medium truncate">${ageSummary}</p>` : ''}
             </div>
             <span class="text-slate-500 text-base pr-1">›</span>
@@ -11613,6 +11687,7 @@
       { id: 'psaltire', container: 'notifPsaltireRows', defaults: [{t:'07:00', m:'Pravila de dimineață: Catisma de rând te așteaptă.'}, {t:'13:00', m:'Amintire Psaltire: Nu uita de catismă.'}, {t:'21:00', m:'Rânduiala de seară: Catisma înainte de culcare.'}] },
       { id: 'birth', container: 'notifBirthRows', defaults: [{t:'09:00', m:'🎂 Aniversare astăzi: La mulți ani celor dragi!'}, {t:'14:00', m:'Sărbătoare: Nu uita să trimiți urările!'}, {t:'', m:''}] },
       { id: 'death', container: 'notifDeathRows', defaults: [{t:'09:00', m:'† Pomenire adormiți: Veșnica lor pomenire!'}, {t:'17:00', m:'Rânduială de seară pentru cei adormiți.'}, {t:'', m:''}] },
+      { id: 'rotatie', container: 'notifRotatieRows', defaults: [{t:'08:30', m:'🕯️ Pomenirea de rotație a zilei'}, {t:'', m:''}, {t:'', m:''}] },
       { id: 'school', container: 'notifSchoolRows', defaults: [{t:'08:00', m:'🎓 Școală: Verifică termenul limită de plată!'}, {t:'14:30', m:'Ridicare Copil: Pregătește plecarea spre școală.'}, {t:'', m:''}] },
       { id: 'misc', container: 'notifMiscRows', defaults: [{t:'12:00', m:'💡 O clipă de reflecție: Verifică gândul zilei.'}, {t:'18:00', m:'🛒 Verifică lista de cumpărături înainte de plecare.'}, {t:'', m:''}] }
     ];
@@ -11623,6 +11698,7 @@
       { id: 'psaltire', label: '📖 Citirea Psaltirii', module: 'psaltire', card: 'notifPsaltireRows' },
       { id: 'birth', label: '🎂 Zile de naștere', module: 'pomelnic', card: 'notifBirthRows' },
       { id: 'death', label: '† Zile de adormire / pomenire', module: 'pomelnic', card: 'notifDeathRows' },
+      { id: 'rotatie', label: '🕯️ Pomenire de rotație (date estimate)', module: 'pomelnic', card: 'notifRotatieRows' },
       { id: 'individualAnniversary', label: '🎉 Aniversare pe persoană', module: 'pomelnic', card: 'individualAnniversaryEnabled' },
       { id: 'school', label: '🎓 Școală, plăți, ridicare copil', module: 'scoala', card: 'notifSchoolRows' },
       { id: 'misc', label: '💡 Gânduri & 🛒 amintire cumpărături', module: null, card: 'notifMiscRows' },
@@ -11673,7 +11749,7 @@
     }
 
     // Modulul de care ține fiecare categorie de notificări (null = fără restricție)
-    const NOTIF_CATEGORY_MODULES = { psaltire: 'psaltire', birth: 'pomelnic', death: 'pomelnic', school: 'scoala', misc: null, individualAnniversary: 'pomelnic' };
+    const NOTIF_CATEGORY_MODULES = { psaltire: 'psaltire', birth: 'pomelnic', death: 'pomelnic', rotatie: 'pomelnic', school: 'scoala', misc: null, individualAnniversary: 'pomelnic' };
     function hasNotifAccessModule(mod) {
       const s = getAuthSession();
       if (!s || !s.profile || s.profile.rol === 'admin') return true;
@@ -11815,6 +11891,7 @@
       const triggeredToday = getNotifsTriggeredToday();
       if ((((getAuthSession() || {}).profile || { rol: 'admin' }).rol === 'admin' || hasNotifAccessModule('notite')) && isNotifOn('note')) checkNoteReminders(triggeredToday);
       if (!savedConfig || Object.keys(savedConfig).length === 0) return;
+      if (!Array.isArray(savedConfig.rotatie)) savedConfig.rotatie = [{ t: '08:30', m: '🕯️ Pomenirea de rotație a zilei' }];
 
       Object.keys(savedConfig).forEach(catId => {
         if (catId === 'individualAnniversary' || catId === 'off') return; // tratate separat, nu sunt praguri
@@ -11835,6 +11912,11 @@
           if (catId === 'psaltire') {
             const info = CATISME_INFO[currentCatismaNum] || {};
             title = `${appTitle} • Catisma ${info.roman || ''}`;
+          } else if (catId === 'rotatie') {
+            const b = rotatieNotifBody(now, slot.m);
+            if (!b) return;
+            title = `${appTitle} • Pomenire`;
+            msg = b;
           } else if (catId === 'school') {
             const acts = schoolActivities.filter(a => a.date === todayDateStr);
             if (acts.length > 0) {
@@ -11855,7 +11937,7 @@
       const indivConfig = savedConfig.individualAnniversary;
       if (indivConfig && indivConfig.enabled && isNotifOn('individualAnniversary') && hasNotifAccess('individualAnniversary') && isTimeSlotDue(indivConfig.time, currentMinutes)) {
         const matches = computeTodaysAnniversaries(allPeople);
-        matches.forEach(m => {
+        matches.filter(m => !m.est).forEach(m => {
           const key = `indiv_${m.person.rowId}_${m.type}_${indivConfig.time}`;
           if (triggeredToday[key]) return;
           markNotifTriggeredToday(key);
@@ -12127,7 +12209,7 @@
         const isSearchActive = q.length > 0;
         const displayName = isSearchActive ? `${highlightSearchMatch(p.prenume, q)} ${highlightSearchMatch(p.nume, q)}` : `${p.prenume} ${p.nume}`;
         const displayGrad = isSearchActive ? highlightSearchMatch(p.grad || '', q) : (p.grad || '');
-        const datesText = `${p.da ? (p.daAprox ? '~d. ' : 'd. ') + p.da : ''} ${p.dn ? (p.dnAprox ? '• ~n. ' : '• n. ') + p.dn : ''}`.trim();
+        const datesText = personDatesHtml(p);
 
         return `
           <div oncontextmenu="handleLaptopContextMenu(event, ${p.rowId})" onclick="handlePersonCardClick(event, ${p.rowId})" class="p-3 bg-cardbg border ${isChecked ? 'border-cyan-500 bg-slate-800/80' : (isSearchActive ? 'border-cyan-600/80 ring-1 ring-cyan-500/40 bg-cardbg' : 'border-bordercol')} rounded-2xl flex items-center justify-between cursor-pointer hover:border-slate-600 transition shadow-sm relative">
