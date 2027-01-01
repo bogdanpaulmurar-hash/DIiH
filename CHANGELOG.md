@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v26.3 — 2027-01-01 — Corecturi: ≈ pentru date estimate, pagini care se deschid sus, sfinții zilei
+
+Doar frontend (`index.html`, `familie.js`, `apk.js`, `stil.css`, `sw.js`). Fără deploy în Apps Script și fără APK nou.
+- **Date estimate (≈):** simbolul „≈” mic, în loc de „est.”. În „Aniversări astăzi”, cele cu dată estimată stau într-un grup închis („≈ N cu dată estimată”), ca să nu aglomereze ziua (de ex. 1 ianuarie); în „Următoarele” nu mai apar (au notificare prin rotație).
+- **Pagini:** când intri într-un modul, pagina se deschide sus, nu la poziția modulului anterior.
+- **Sfinții zilei:** dacă încărcarea eșuează, se vede motivul și un buton „Reîncearcă”, iar aplicația mai încearcă singură de cel mult 3 ori.
+
 ## v26.2 — 2027-01-01 — Pomenire de rotație pentru date estimate, widgeturi mai mari și APK 1.2.0
 
 Frontend (`index.html`, `apk.js`, `stil.css`, `sw.js`) și APK nou 1.2.0. **Fără deploy în Apps Script** (nu s-a schimbat niciun `.gs`, nimic în sheet).

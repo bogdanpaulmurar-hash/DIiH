@@ -2846,7 +2846,7 @@
         }
       };
     })();
-    const APP_VERSION = "v26.2";
+    const APP_VERSION = "v26.3";
 
     const BASE_DATE = new Date(2026, 8, 22);
     const BASE_RAND = 6;
@@ -6230,6 +6230,8 @@
       document.querySelectorAll('.tab-content').forEach(el => el.classList.add('hidden'));
       const targetTab = document.getElementById(`tab-${tabId}`) || (tabId === 'notite' ? document.getElementById('tab-ganduri') : null);
       if (targetTab) targetTab.classList.remove('hidden');
+      // v26.3: pagina nouă se deschide sus, nu la poziția paginii anterioare
+      if (tabId !== window.__lastTabId) { window.__lastTabId = tabId; try { window.scrollTo(0, 0); requestAnimationFrame(() => window.scrollTo(0, 0)); } catch (e) {} }
       if (tabId === 'pomelnic' && peopleListDirty) handleSearch();
 
       const tabs = ['today', 'pomelnic', 'calendar', 'notite', 'ganduri', 'cumparaturi', 'scriptura', 'notazilei', 'inventar', 'more'];
@@ -7627,10 +7629,10 @@
       return parts.join(' • ');
     }
 
-    // v26.2: data estimată (bifa „aproximativă”) apare cu „est.” mic deasupra, în toate listele de aniversări
-    function estTag(est) { return est ? '<span class="block text-[8px] leading-none text-amber-400/90 font-bold uppercase tracking-wider">est.</span>' : ''; }
+    // v26.2: data estimată (bifa „aproximativă”) apare cu simbolul ≈, în toate listele de aniversări
+    function estTag(est) { return est ? '<span title="dată estimată" class="text-amber-400 font-bold text-[11px] mr-1">≈</span>' : ''; }
     function personDatesHtml(p) {
-      const e = '<sup class="text-[8px] text-amber-400 font-bold">est.</sup> ';
+      const e = '<span title="dată estimată" class="text-amber-400 font-bold">≈</span> ';
       const d = p.da ? (p.daAprox ? e : '') + 'd. ' + p.da : '';
       const n = p.dn ? '• ' + (p.dnAprox ? e : '') + 'n. ' + p.dn : '';
       return `${d} ${n}`.trim();
@@ -7705,6 +7707,8 @@
         }
       });
       out.forEach(x => { x.days = Math.round((x.date - today) / 86400000); });
+      // datele estimate nu intră în „Următoarele” (nu au notificare, sunt în rotație)
+      for (let i = out.length - 1; i >= 0; i--) if (out[i].est) out.splice(i, 1);
       out.sort((a, b) => a.days - b.days || String(a.person.prenume || '').localeCompare(String(b.person.prenume || ''), 'ro'));
       return out.slice(0, max);
     }
@@ -7743,7 +7747,8 @@
       const container = document.getElementById('anniversaryList');
       const matches = computeTodaysAnniversaries(allPeople);
 
-      document.getElementById('anniversaryBadge').textContent = matches.length;
+      const sureM = matches.filter(m => !m.est), estM = matches.filter(m => m.est);
+      document.getElementById('anniversaryBadge').textContent = sureM.length;
 
       const tabToday = document.getElementById('annivTabToday'), tabNext = document.getElementById('annivTabNext');
       const upcomingBox = document.getElementById('anniversaryUpcomingList');
@@ -7751,7 +7756,7 @@
         const on = 'bg-cyan-900 text-cyan-200', off = 'bg-darkbg border border-bordercol text-slate-400';
         tabToday.className = `flex-1 px-2 py-1 rounded-lg font-bold ${anniversaryTab === 'today' ? on : off}`;
         tabNext.className = `flex-1 px-2 py-1 rounded-lg font-bold ${anniversaryTab === 'next' ? on : off}`;
-        tabToday.textContent = `Astăzi (${matches.length})`;
+        tabToday.textContent = `Astăzi (${sureM.length})`;
         container.classList.toggle('hidden', anniversaryTab !== 'today');
         upcomingBox.classList.toggle('hidden', anniversaryTab !== 'next');
         if (anniversaryTab === 'next') renderUpcomingAnniversaries();
@@ -7762,7 +7767,7 @@
         return;
       }
 
-      container.innerHTML = matches.map(m => {
+      const cardOf = m => {
         if (m.type === 'BIRTH') {
           return `
             <div onclick="openPersonModal(${m.person.rowId})" class="p-2.5 rounded-xl bg-slate-900/80 border border-emerald-900/50 flex items-center justify-between cursor-pointer active:scale-98 transition">
@@ -7791,7 +7796,10 @@
               <span class="text-xs text-slate-500">›</span>
             </div>`;
         }
-      }).join('');
+      };
+      // Datele sigure în listă; cele estimate (≈) într-un grup închis, ca să nu aglomereze ziua (ex. 1 ianuarie)
+      container.innerHTML = sureM.map(cardOf).join('') + (estM.length
+        ? `<div data-est-group="${estM.length}"><button onclick="this.nextElementSibling.classList.toggle('hidden')" class="w-full text-left text-[11px] text-slate-400 py-1.5 px-2 rounded-lg border border-dashed border-bordercol"><span class="text-amber-400 font-bold">≈</span> ${estM.length} cu dată estimată <span class="text-slate-500">(ating ca să vezi)</span></button><div class="hidden space-y-1.5 mt-1.5">${estM.map(cardOf).join('')}</div></div>` : '');
     }
 
     // ====== POMENIRE DE ROTAȚIE PENTRU DATE ESTIMATE SAU LIPSĂ (v26.2) ======
@@ -7822,13 +7830,13 @@
       const r = rotatiePentruZi(new Date());
       const n = r.vii.length + r.adormiti.length;
       box.classList.toggle('hidden', n === 0);
-      const row = (p, ico) => `<div onclick="openPersonModal(${p.rowId})" class="py-1.5 px-2 bg-darkbg border border-bordercol/60 rounded-xl flex items-center justify-between cursor-pointer"><div class="truncate pr-2"><span class="text-xs text-white font-bold truncate">${ico} ${escapeHtmlText(getPersonFullName(p))}</span></div>${(p.dnAprox || p.daAprox) ? '<span class="text-[8px] text-amber-400 font-bold uppercase shrink-0">est.</span>' : '<span class="text-[8px] text-slate-500 uppercase shrink-0">fără dată</span>'}</div>`;
+      const row = (p, ico) => `<div onclick="openPersonModal(${p.rowId})" class="py-1.5 px-2 bg-darkbg border border-bordercol/60 rounded-xl flex items-center justify-between cursor-pointer"><div class="truncate pr-2"><span class="text-xs text-white font-bold truncate">${ico} ${escapeHtmlText(getPersonFullName(p))}</span></div>${(p.dnAprox || p.daAprox) ? '<span title="dată estimată" class="text-amber-400 font-bold shrink-0">≈</span>' : '<span class="text-[8px] text-slate-500 uppercase shrink-0">fără dată</span>'}</div>`;
       const c = document.getElementById('rotatieCount'); if (c) c.textContent = `${r.vii.length} vii • ${r.adormiti.length} adormiți`;
       const lv = document.getElementById('rotatieListVii'), la = document.getElementById('rotatieListAdormiti');
       if (lv) lv.innerHTML = r.vii.map(p => row(p, '🌱')).join('');
       if (la) la.innerHTML = r.adormiti.map(p => row(p, '†')).join('');
       const inf = document.getElementById('rotatieInfo');
-      if (inf) inf.textContent = `Din ${r.totalVii} vii și ${r.totalAdormiti} adormiți cu dată estimată sau fără dată. Se schimbă în fiecare zi.`;
+      if (inf) inf.textContent = `Din ${r.totalVii} vii și ${r.totalAdormiti} adormiți cu dată estimată (≈) sau fără dată. Se schimbă în fiecare zi.`;
     }
     // Textul notificării de rotație: numele celor 10 persoane ale zilei
     function rotatieNotifBody(day, msg) {
