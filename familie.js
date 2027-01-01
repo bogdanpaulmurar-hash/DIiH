@@ -720,7 +720,7 @@
 
     // Sfinții
     if (!okData) {
-      h += `<p class="text-[11px] text-slate-400">${d && d.eroare ? esc(d.eroare) : 'Se încarcă de pe doxologia.ro…'}</p>`;
+      h += `<p class="text-[11px] text-slate-400">${d && d.eroare ? esc(d.eroare) : 'Se încarcă de pe doxologia.ro…'}</p>${d && d.eroare ? `<button onclick="famDox.refresh()" class="mt-1 text-[11px] px-2.5 py-1 rounded-lg bg-darkbg border border-bordercol text-slate-200 font-bold">↻ Reîncearcă</button>` : ''}`;
     } else if (scurt) {
       const princ = cruce || sfinti[0];
       const iPr = sfinti.indexOf(princ);
@@ -770,6 +770,7 @@
     if (window.DIiHApk) window.DIiHApk.onTodayRendered(); // widgetul Android primește ce s-a schimbat
   }
   let doxData = LS.get(DOX_KEY, null);
+  let doxRetry = 0;
   function doxLoad(force) {
     const azi = ymd(new Date());
     doxRender(doxData && doxData.data === azi ? doxData : null);
@@ -777,13 +778,19 @@
     if (!(typeof getAuthSession === 'function' && getAuthSession())) return Promise.resolve();
     return api({ action: 'doxologiaZi' }).then(r => {
       if (r && Array.isArray(r.sfinti)) {
+        doxRetry = 0;
         doxData = Object.assign(r, { _t: Date.now() });
         LS.set(DOX_KEY, doxData);
         doxRender(doxData);
       } else if (!doxData || doxData.data !== azi) {
         doxRender({ eroare: r && r.error ? 'doxologia: ' + r.error : 'Serverul nu are încă Familie.gs (sfinții zilei).' });
+        if ((doxRetry += 1) <= 3) setTimeout(() => doxLoad(true), 30000 * doxRetry);
       }
-    }).catch(() => {});
+    }).catch(e => {
+      // v26.3: eroarea se vede (nu mai rămâne „Se încarcă…”) și se reîncearcă singură, de cel mult 3 ori
+      if (!doxData || doxData.data !== azi) doxRender({ eroare: 'Nu s-au putut încărca sfinții: ' + ((e && e.message) || 'fără răspuns de la server') });
+      if ((doxRetry += 1) <= 3) setTimeout(() => doxLoad(true), 30000 * doxRetry);
+    });
   }
   function doxModal(url, titlu) {
     let m = document.getElementById('famDoxModal');

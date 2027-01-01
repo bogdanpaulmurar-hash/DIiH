@@ -270,7 +270,8 @@
     { const w = base('anniversaries', 'Aniversări', 'today', '#6ee7b7');
       try { renderUpcomingAnniversaries(); } catch (e) {}
       w.badge = txt($('anniversaryBadge'));
-      w.pages = [{ label: 'Astăzi', rows: rowsFrom($('anniversaryList')) }, { label: 'Urmează', rows: rowsFrom($('anniversaryUpcomingList')) }];
+      const azi = []; Array.from(($('anniversaryList') || { children: [] }).children).forEach(ch => { if (ch.hasAttribute && ch.hasAttribute('data-est-group')) azi.push({ t: `≈ ${ch.getAttribute('data-est-group')} cu dată estimată`, c: '#94a3b8' }); else { const r = rowFromEl(ch); if (r) azi.push(r); } });
+      w.pages = [{ label: 'Astăzi', rows: azi }, { label: 'Urmează', rows: rowsFrom($('anniversaryUpcomingList')) }];
       w.buttons = [{ l: 'Azi', a: 'page:0' }, { l: 'Urmează', a: 'page:1' }];
       W.anniversaries = w; }
 
