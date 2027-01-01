@@ -94,6 +94,7 @@ class PageBridge(private val ctx: Context, var web: WebView?, private val host: 
             }
             "saveSettings" -> {
                 store.settings = m.optJSONObject("settings") ?: JSONObject()
+                Widgets.updateAll(ctx)
             }
             "saveFile" -> {
                 try { reply(reqId, saveDownload(m.optString("name"), m.optString("mime"), m.optString("base64"))) }

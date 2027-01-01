@@ -8,8 +8,9 @@
     android:minResizeHeight="50dp"
     android:maxResizeWidth="2000dp"
     android:maxResizeHeight="2000dp"
-    android:targetCellWidth="3"
-    android:targetCellHeight="1"
+    android:targetCellWidth="4"
+    android:targetCellHeight="2"
+    android:previewLayout="@layout/widget_preview_inventory"
     android:resizeMode="horizontal|vertical"
     android:updatePeriodMillis="0"
     android:widgetCategory="home_screen|keyguard" />

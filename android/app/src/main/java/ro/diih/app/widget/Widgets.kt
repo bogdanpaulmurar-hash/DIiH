@@ -73,6 +73,12 @@ object Widgets {
         val snap = store.snapshot
         val rv = RemoteViews(ctx.packageName, R.layout.widget_base)
         val opts: Bundle = mgr.getAppWidgetOptions(id)
+        val sc = store.widgetScale()
+        val sp = android.util.TypedValue.COMPLEX_UNIT_SP
+        rv.setTextViewTextSize(R.id.w_title, sp, 13f * sc)
+        rv.setTextViewTextSize(R.id.w_badge, sp, 11f * sc)
+        rv.setTextViewTextSize(R.id.w_page_label, sp, 11f * sc)
+        rv.setTextViewTextSize(R.id.w_empty, sp, 13f * sc)
         val widthDp = opts.getInt(AppWidgetManager.OPTION_APPWIDGET_MIN_WIDTH, 250)
         val w: JSONObject? = snap.optJSONObject("widgets")?.optJSONObject(key)
 
@@ -127,6 +133,7 @@ object Widgets {
             val b = btns.optJSONObject(i) ?: continue
             val brv = RemoteViews(ctx.packageName, R.layout.widget_btn)
             brv.setTextViewText(R.id.b_text, b.optString("l"))
+            brv.setTextViewTextSize(R.id.b_text, sp, 13f * sc)
             brv.setOnClickPendingIntent(R.id.b_text, actionPi(ctx, id, key, b.optString("a"), w.optString("link")))
             rv.addView(R.id.w_buttons, brv)
             shown++
@@ -145,10 +152,12 @@ object Widgets {
             val title = if (header) SpannableString(t.uppercase(Locale("ro"))).apply { setSpan(StyleSpan(Typeface.BOLD), 0, length, 0) } else SpannableString(t)
             row.setTextViewText(R.id.r_title, title)
             row.setTextColor(R.id.r_title, color(r.optString("c"), 0xFFE2E8F0.toInt()))
-            row.setTextViewTextSize(R.id.r_title, android.util.TypedValue.COMPLEX_UNIT_SP, if (header) 11f else 13f)
+            row.setTextViewTextSize(R.id.r_title, android.util.TypedValue.COMPLEX_UNIT_SP, (if (header) 12f else 15f) * sc)
             val sub = r.optString("s")
             row.setViewVisibility(R.id.r_sub, if (sub.isNotEmpty()) View.VISIBLE else View.GONE)
             row.setTextViewText(R.id.r_sub, sub)
+            row.setTextViewTextSize(R.id.r_sub, sp, 12.5f * sc)
+            row.setTextViewTextSize(R.id.r_check, sp, 16f * sc)
             row.setViewVisibility(R.id.r_check, if (r.optInt("chk", 0) == 1) View.VISIBLE else View.GONE)
             val a = r.optString("a").ifEmpty { "open:" + w.optString("link") }
             val fill = Intent().putExtra(WidgetTapActivity.EXTRA_ACTION, a).putExtra(WidgetTapActivity.EXTRA_KEY, key).putExtra(WidgetTapActivity.EXTRA_ID, id)
