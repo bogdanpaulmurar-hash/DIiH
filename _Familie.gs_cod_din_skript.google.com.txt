@@ -1,5 +1,5 @@
 /**
- * DIiH — Familie.gs (v26.4)
+ * DIiH — Familie.gs (v26.5)
  * Fișier NOU în Apps Script: + lângă „Fișiere” → Script → nume „Familie” → lipești tot conținutul.
  *
  * 1. Calendarul familiei: evenimentele (remindere din notițe, evenimente trimise între membri, sărbători legale)
@@ -124,6 +124,7 @@ function famFmtStart(str, allDay) {
 
 // Creează (sau actualizează, dacă se dă eventId) un eveniment; invitații = emailuri; adminul (proprietarul calendarului) nu e invitat
 function famCreateEvent(o) {
+  if (calendareOprite()) return ""; // calendare oprite: notificările din aplicație merg mai departe
   const cal = famCalendar();
   const owner = (Session.getEffectiveUser().getEmail() || "").toLowerCase();
   const guests = (o.invitati || []).map(x => (x || "").toLowerCase()).filter((x, i, a) => x && x !== owner && a.indexOf(x) === i);
@@ -149,6 +150,13 @@ function famCreateEvent(o) {
   } catch (err) {}
   return ev.getId();
 }
+
+// ---------- Comutator „calendare oprite” (v26.5) ----------
+// Rulează din editor: calendareOpreste() / calendarePorneste() / calendareStare(). Nu șterge nimic, nu atinge triggerele.
+function calendareOprite() { return PropertiesService.getScriptProperties().getProperty("CALENDARE_OPRITE") === "1"; }
+function calendareOpreste() { PropertiesService.getScriptProperties().setProperty("CALENDARE_OPRITE", "1"); Logger.log("Calendarele sunt OPRITE."); }
+function calendarePorneste() { PropertiesService.getScriptProperties().deleteProperty("CALENDARE_OPRITE"); Logger.log("Calendarele sunt PORNITE."); }
+function calendareStare() { Logger.log(calendareOprite() ? "Calendarele sunt OPRITE." : "Calendarele sunt PORNITE."); }
 
 function famLinkSheet(ss) {
   let sh = ss.getSheetByName("Calendar_Legaturi");
@@ -230,6 +238,7 @@ function famSarbatoriLegale(an) {
   ];
 }
 function famSyncSarbatori(ss) {
+  if (calendareOprite()) return 0;
   const emails = authGetProfiles(ss).map(x => x.email);
   const an = new Date().getFullYear();
   let create = 0;
@@ -434,6 +443,7 @@ function remDeleteEvents(o) {
   });
 }
 function remCreateEvents(o, autorNume) {
+  if (calendareOprite()) return [];
   const cal = famCalendar();
   const owner = (Session.getEffectiveUser().getEmail() || "").toLowerCase();
   const guests = o.Destinatari.split(",").map(x => x.trim().toLowerCase()).filter(x => x && x !== owner);
