@@ -1,5 +1,5 @@
 /**
- * DIiH — Familie.gs (v26.0)
+ * DIiH — Familie.gs (v26.4)
  * Fișier NOU în Apps Script: + lângă „Fișiere” → Script → nume „Familie” → lipești tot conținutul.
  *
  * 1. Calendarul familiei: evenimentele (remindere din notițe, evenimente trimise între membri, sărbători legale)
@@ -137,7 +137,7 @@ function famCreateEvent(o) {
     const cur = ev.getGuestList().map(g => g.getEmail().toLowerCase());
     guests.filter(g => cur.indexOf(g) === -1).forEach(g => ev.addGuest(g));
   } else {
-    const opts = { description: o.descriere || "", guests: guests.join(","), sendInvites: true };
+    const opts = { description: o.descriere || "", guests: guests.join(","), sendInvites: !o.faraInvitatii }; // v26.4: faraInvitatii = apare în calendar, fără e-mail
     ev = o.toataZiua ? cal.createAllDayEvent(o.titlu, start, opts)
                      : cal.createEvent(o.titlu, start, new Date(start.getTime() + (o.durata || 30) * 60000), opts);
   }
@@ -238,7 +238,8 @@ function famSyncSarbatori(ss) {
     if (famLinkGet(ss, key) || d < new Date(Date.now() - 86400000)) return;
     const id = famCreateEvent({
       titlu: "🔴 " + nume + " (zi liberă)", start: Utilities.formatDate(d, FAM_TZ, "yyyy-MM-dd"), toataZiua: true,
-      descriere: "Sărbătoare legală — zi nelucrătoare.", invitati: emails, culoare: CalendarApp.EventColor.RED
+      descriere: "Sărbătoare legală — zi nelucrătoare.", invitati: emails, culoare: CalendarApp.EventColor.RED,
+      faraInvitatii: true // v26.4: sărbătorile apar în calendar, dar nu se trimit e-mailuri
     });
     famLinkSet(ss, key, id);
     create++;

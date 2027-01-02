@@ -1,5 +1,12 @@
 # CHANGELOG — DIiH Hub
 
+## v26.4 — 2027-01-02 — Sărbătorile legale nu mai trimit e-mailuri
+
+Backend (`_Familie.gs…txt`, funcțiile `famCreateEvent` și `famSyncSarbatori`; `_API.gs…txt` doar versiunea). **Necesită deploy în Apps Script** (`_Familie.gs`; `_API.gs` opțional, schimbă doar numărul versiunii). Frontend: doar numărul versiunii.
+- **Sărbătorile legale** se adaugă în calendarul familiei fără invitație prin e-mail (apar tot în calendarul fiecăruia). Înainte, fiecare sărbătoare trimitea un e-mail către Andreea și Luca (la instalare și la fiecare început de an).
+- Evenimentele și reminderele trimise între membri își păstrează invitațiile.
+- Evenimentele deja create nu se ating (nu se șterg, nu se recreează).
+
 ## v26.3 — 2027-01-01 — Corecturi: ≈ pentru date estimate, pagini care se deschid sus, sfinții zilei
 
 Doar frontend (`index.html`, `familie.js`, `apk.js`, `stil.css`, `sw.js`). Fără deploy în Apps Script și fără APK nou.
