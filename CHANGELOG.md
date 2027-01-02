@@ -1,5 +1,11 @@
 # CHANGELOG — DIiH Hub
 
+## v26.5 — 2027-01-02 — Comutator „calendare oprite”
+
+Backend (`_Cod.gs…txt`, `_Psaltire.gs…txt`, `_Familie.gs…txt`; `_API.gs…txt` doar versiunea). **Necesită deploy în Apps Script** (cele 3 fișiere). Frontend: doar versiunea.
+- Un singur comutator (proprietatea de script `CALENDARE_OPRITE`), pus din editor cu `calendareOpreste()` și scos cu `calendarePorneste()` (`calendareStare()` arată starea).
+- Cât e oprit: nu mai rulează sincronizarea nocturnă Pomelnic → calendar (03:00), Psaltire → calendar (04:00), sărbătorile legale și evenimentele/reminderele/notițele către calendar. Notificările din aplicație și APK merg neschimbat.
+- Nu se șterge nimic: evenimentele din calendare rămân, triggerele rămân, sheet-ul nu se atinge. La „Pornește”, sincronizările reiau de la următoarea rulare.
 ## v26.4 — 2027-01-02 — Sărbătorile legale nu mai trimit e-mailuri
 
 Backend (`_Familie.gs…txt`, funcțiile `famCreateEvent` și `famSyncSarbatori`; `_API.gs…txt` doar versiunea). **Necesită deploy în Apps Script** (`_Familie.gs`; `_API.gs` opțional, schimbă doar numărul versiunii). Frontend: doar numărul versiunii.

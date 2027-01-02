@@ -24,6 +24,7 @@ const PROD_CONFIG = {
  * Funcția principală de producție apelată automat de trigger
  */
 function syncPomelnicProduction() {
+  if (PropertiesService.getScriptProperties().getProperty("CALENDARE_OPRITE") === "1") { Logger.log("Calendare oprite (CALENDARE_OPRITE) — sincronizarea Pomelnic → calendar nu rulează."); return; }
   executeSyncEngine(false);
 }
 
